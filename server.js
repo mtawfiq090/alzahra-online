@@ -91,7 +91,7 @@ app.get("/", (req, res) => {
 
 app.post("/api/register", async (req, res) => {
   try {
-    const email = String(req.body.email || "").trim().toLowerCase();
+    const email = String(req.body.email || "").trim()
     const password = String(req.body.password || "");
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
