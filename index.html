@@ -185,7 +185,40 @@ button{cursor:pointer}
  ثبت آگهی
  </button>
 </div>
+<section class="container" id="new-ad">
+  <h2 class="title">ثبت آگهی جدید</h2>
 
+  <form id="adForm">
+    <input id="adTitle" type="text" placeholder="عنوان آگهی" required>
+    <br><br>
+
+    <select id="adCategory" required>
+      <option value="">انتخاب دسته‌بندی</option>
+      <option>موبایل</option>
+      <option>لوازم خانه</option>
+      <option>وسایل نقلیه</option>
+      <option>پوشاک</option>
+      <option>املاک</option>
+      <option>خدمات</option>
+    </select>
+    <br><br>
+
+    <input id="adPrice" type="text" placeholder="قیمت">
+    <br><br>
+
+    <input id="adCountry" type="text" placeholder="کشور و شهر">
+    <br><br>
+
+    <textarea id="adDescription" placeholder="توضیحات آگهی" required></textarea>
+    <br><br>
+
+    <label>انتخاب عکس آگهی:</label>
+    <input id="adImage" type="file" accept="image/*" required>
+    <br><br>
+
+    <button type="submit">ثبت آگهی</button>
+  </form>
+ </section>
 <footer id="contact">
  <h2>ALZAHRA ONLINE</h2>
  دنیایی برای خرید، فروش و خدمات
