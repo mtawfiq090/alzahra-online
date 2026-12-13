@@ -290,5 +290,14 @@ document.getElementById("adForm").addEventListener("submit", function(e) {
   reader.readAsDataURL(imageFile);
 });
 </script>
+ <script>
+const API_URL = "https://alzahra-online-api.onrender.com";
+
+// بررسی اتصال به سرور
+fetch(API_URL)
+  .then(response => response.text())
+  .then(data => console.log("اتصال به سرور موفق:", data))
+  .catch(error => console.error("خطا در اتصال:", error));
+</script>
 </body>
 </html>
