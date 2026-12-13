@@ -193,3 +193,128 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/forgot-password", async (req, res) => {
   try {
     const email = String(req.body.email || "").trim().to
+    toLowerCase();
+    const token = makeToken();
+
+    const result = await pool.query(
+      `UPDATE users SET reset_token = $1,
+       reset_expires = NOW() + INTERVAL '1 hour'
+       WHERE email = $2 RETURNING id`,
+      [hashToken(token), email]
+    );
+
+    if (result.rowCount) {
+      const link = `https://alzahra-online-api.onrender.com/api/reset-password?token=${token}`;
+
+      await transporter.sendMail({
+        from: process.env.GMAIL_USER,
+        to: email,
+        subject: "بازیابی رمز عبور ALZAHRA ONLINE",
+        html: `<div dir="rtl"><p>برای تغییر رمز عبور روی لینک زیر بزنید:</p>
+        <a href="${link}">تغییر رمز عبور</a><p>اعتبار لینک یک ساعت است.</p></div>`
+      });
+    }
+
+    res.json({ message: "اگر ایمیل ثبت شده باشد، لینک بازیابی ارسال می‌شود." });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Password recovery failed" });
+  }
+});
+
+app.get("/api/reset-password", (req, res) => {
+  res.send(`
+    <html lang="fa"><meta charset="UTF-8">
+    <body dir="rtl" style="font-family:sans-serif;padding:30px">
+    <h2>تغییر رمز عبور</h2>
+    <form method="POST" action="/api/reset-password">
+      <input type="hidden" name="token" value="${String(req.query.token || "").replace(/[^a-f0-9]/g, "")}">
+      <input type="password" name="password" placeholder="رمز جدید، حداقل ۸ حرف" required minlength="8">
+      <button type="submit">ذخیره رمز جدید</button>
+    </form></body></html>
+  `);
+});
+
+app.post("/api/reset-password", express.urlencoded({ extended: false }), async (req, res) => {
+  try {
+    const token = String(req.body.token || "");
+    const password = String(req.body.password || "");
+
+    if (password.length < 8)
+      return res.status(400).send("رمز باید حداقل ۸ حرف باشد.");
+
+    const passwordHash = await bcrypt.hash(password, 12);
+
+    const result = await pool.query(
+      `UPDATE users SET password = $1, reset_token = NULL, reset_expires = NULL
+       WHERE reset_token = $2 AND reset_expires > NOW()
+       RETURNING id`,
+      [passwordHash, hashToken(token)]
+    );
+
+    if (!result.rowCount)
+      return res.status(400).send("لینک نامعتبر یا منقضی شده است.");
+
+    res.send("رمز عبور با موفقیت تغییر کرد. اکنون می‌توانید وارد شوید.");
+  } catch (error) {
+    console.error(error);
+    res.status(500).send("خطا در تغییر رمز.");
+  }
+});
+
+app.get("/api/me", auth, async (req, res) => {
+  res.json({ user: req.user });
+});
+
+app.get("/api/listings", async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT * FROM listings ORDER BY created_at DESC"
+    );
+    res.json(result.rows);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Could not load listings" });
+  }
+});
+
+app.post("/api/listings", auth, async (req, res) => {
+  try {
+    const { title, category, price, currency, country, city, description, image_url } = req.body;
+
+    if (!title || !String(title).trim())
+      return res.status(400).json({ error: "عنوان آگهی الزامی است." });
+
+    const result = await pool.query(
+      `INSERT INTO listings
+       (user_id, title, category, price, currency, country, city, description, image_url)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+      [req.user.id, title, category || null, price || null,
+       currency || "IRR", country || null, city || null,
+       description || null, image_url || null]
+    );
+
+    res.status(201).json(result.rows[0]);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Could not save listing" });
+  }
+});
+
+async function start() {
+  if (!process.env.DATABASE_URL || !JWT_SECRET) {
+    throw new Error("DATABASE_URL and JWT_SECRET must be set");
+  }
+
+  await setupDatabase();
+
+  app.listen(PORT, () => {
+    console.log("ALZAHRA ONLINE API started");
+  });
+}
+
+start().catch(error => {
+  console.error("Server startup failed:", error);
+  process.exit(1);
+});
+    
