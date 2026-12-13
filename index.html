@@ -242,6 +242,53 @@ function searchAds(){
  });
 }
 </script>
+<script>
+document.getElementById("adForm").addEventListener("submit", function(e) {
+  e.preventDefault();
 
+  const title = document.getElementById("adTitle").value;
+  const category = document.getElementById("adCategory").value;
+  const price = document.getElementById("adPrice").value;
+  const country = document.getElementById("adCountry").value;
+  const description = document.getElementById("adDescription").value;
+  const imageFile = document.getElementById("adImage").files[0];
+
+  if (!imageFile) {
+    alert("لطفاً عکس آگهی را انتخاب کنید.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function() {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const img = document.createElement("img");
+    img.src = reader.result;
+
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+
+    const details = document.createElement("p");
+    details.textContent = category + " | " + country;
+
+    const amount = document.createElement("p");
+    amount.className = "price";
+    amount.textContent = price;
+
+    const desc = document.createElement("p");
+    desc.textContent = description;
+
+    card.append(img, heading, details, amount, desc);
+    document.getElementById("adList").prepend(card);
+
+    document.getElementById("adForm").reset();
+    alert("آگهی به صفحه اضافه شد.");
+  };
+
+  reader.readAsDataURL(imageFile);
+});
+</script>
 </body>
 </html>
