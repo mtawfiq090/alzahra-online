@@ -192,8 +192,7 @@ app.post("/api/login", async (req, res) => {
 
 app.post("/api/forgot-password", async (req, res) => {
   try {
-    const email = String(req.body.email || "").trim().to
-    toLowerCase();
+    const email = String(req.body.email || "").trim().toLowerCase();
     const token = makeToken();
 
     const result = await pool.query(
