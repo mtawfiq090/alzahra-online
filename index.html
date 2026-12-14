@@ -3,217 +3,178 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ALZAHRA ONLINE | خرید، فروش و خدمات</title>
+<title>ALZAHRA ONLINE</title>
 <style>
-:root{
- --purple:#6525a8;
- --dark:#35105f;
- --yellow:#ffc928;
- --light:#f7f4fb;
- --white:#fff;
- --text:#292333;
-}
 *{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--light);color:var(--text)}
-button,input,select,textarea{font-family:inherit}
-button{cursor:pointer;border:0}
-.topbar{background:var(--dark);color:white;padding:10px 5%;display:flex;justify-content:space-between;font-size:13px}
-header{background:white;padding:17px 5%;display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;box-shadow:0 2px 10px #0001}
-.logo{font-size:23px;font-weight:bold;color:var(--purple)}
-.logo span{color:#e5a900}
-nav{display:flex;gap:18px;flex-wrap:wrap}
-nav a{color:#40364b;text-decoration:none;font-size:14px}
-.actions{display:flex;gap:8px;align-items:center}
-.btn{padding:11px 17px;border-radius:9px;font-weight:bold}
-.primary{background:var(--purple);color:white}
-.yellow{background:var(--yellow);color:#332400}
-.outline{background:white;color:var(--purple);border:1px solid var(--purple)}
-.hero{margin:25px auto;width:90%;max-width:1250px;background:linear-gradient(120deg,#40106d,#8c48c5);border-radius:20px;padding:45px 6%;color:white;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:230px}
-.hero h1{font-size:30px;margin:0 0 15px}
-.hero p{line-height:2;color:#eee}
-.hero .badge{background:var(--yellow);color:#382000;padding:10px 16px;border-radius:30px;display:inline-block;font-weight:bold}
-.searchbox{width:90%;max-width:1100px;margin:25px auto;background:white;padding:13px;border-radius:13px;display:flex;gap:10px;box-shadow:0 3px 15px #0001}
-.searchbox input{flex:1;border:0;outline:0;padding:12px;min-width:0}
-.searchbox button{padding:12px 25px;border-radius:8px}
-.container{width:90%;max-width:1250px;margin:30px auto}
-.section-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
-.section-title h2{font-size:21px}
-.categories{display:grid;grid-template-columns:repeat(6,1fr);gap:13px}
-.category{background:white;padding:22px 10px;text-align:center;border-radius:13px;cursor:pointer;border:1px solid #eee}
-.category:hover{border-color:var(--purple);color:var(--purple)}
-.category .icon{font-size:27px;display:block;margin-bottom:10px}
-.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
-.filters select{padding:10px;border:1px solid #ddd;border-radius:8px;background:white}
-.listings{display:grid;grid-template-columns:repeat(4,1fr);gap:17px}
-.card{background:white;border-radius:13px;overflow:hidden;box-shadow:0 3px 12px #0000000c}
-.card img{width:100%;height:175px;object-fit:cover;background:#eee}
-.card-body{padding:14px}
-.card h3{font-size:15px;margin:0 0 12px}
-.price{color:var(--purple);font-weight:bold;font-size:17px}
-.location{font-size:12px;color:#777;margin-top:10px}
-.card small{color:#888}
-.empty{background:white;padding:30px;text-align:center;border-radius:12px;grid-column:1/-1}
-footer{background:#28103f;color:white;padding:35px 5%;margin-top:50px;line-height:2}
-footer strong{color:var(--yellow)}
-.modal{display:none;position:fixed;inset:0;background:#0009;z-index:20;align-items:center;justify-content:center;padding:15px}
-.modal.show{display:flex}
-.modal-box{background:white;border-radius:15px;padding:25px;width:100%;max-width:440px;max-height:90vh;overflow:auto}
-.modal-box h2{color:var(--purple);margin-top:0}
-.form-group{margin:13px 0}
-.form-group label{display:block;font-size:13px;margin-bottom:7px}
-.form-group input,.form-group select,.form-group textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px}
-.form-group textarea{min-height:90px}
-.full{width:100%;padding:13px;border-radius:8px}
-.close{float:left;background:#eee;border-radius:50%;width:30px;height:30px}
-.message{font-size:13px;margin-top:12px;line-height:1.8}
-.user-panel{display:none;background:white;padding:20px;border-radius:12px;margin:20px auto}
-.notification{background:#fff5d5;padding:12px;border-radius:8px;margin:12px 0}
-@media(max-width:850px){
- .categories{grid-template-columns:repeat(3,1fr)}
- .listings{grid-template-columns:repeat(2,1fr)}
-}
-@media(max-width:550px){
- header{padding:14px 4%}
- nav{order:3;width:100%;justify-content:center}
- .hero{padding:30px 7%;min-height:200px}
- .hero h1{font-size:23px}
- .searchbox{flex-wrap:wrap}
- .searchbox input{width:100%;flex:auto}
- .searchbox button{width:100%}
- .listings{gap:10px}
- .card img{height:130px}
- .actions .btn{padding:9px;font-size:12px}
-}
+body{margin:0;font-family:Tahoma,Arial;background:#f6f4fb;color:#29233b}
+header{background:#5425a8;color:white;padding:18px 5%}
+.top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.logo{font-size:25px;font-weight:bold}
+.logo span{color:#ffd447}
+button{cursor:pointer;border:0;border-radius:8px;padding:12px 20px;font-weight:bold}
+.login{background:#ffd447;color:#432080}
+nav{background:white;padding:15px 5%;display:flex;gap:22px;overflow:auto}
+nav a{text-decoration:none;color:#5425a8;font-weight:bold;white-space:nowrap}
+.hero{margin:25px auto;width:90%;padding:45px 20px;text-align:center;background:linear-gradient(120deg,#5425a8,#8b55d6);color:white;border-radius:18px}
+.hero button{background:#ffd447}
+.container{width:90%;margin:30px auto}
+.title{font-size:22px}
+.categories,.ads{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px}
+.category,.card,.panel{background:white;padding:18px;border-radius:12px;box-shadow:0 2px 10px #ddd}
+.category{text-align:center;cursor:pointer;font-weight:bold}
+.card{padding:0;overflow:hidden}
+.card img{width:100%;height:160px;object-fit:cover}
+.card h3,.card p,.price,.location{margin:12px}
+.price{color:#602db5;font-weight:bold}
+.location{color:#777;font-size:13px}
+.panel{margin-top:25px;background:#fff0bd;text-align:center}
+form{display:grid;gap:12px;max-width:550px;margin:auto;background:white;padding:20px;border-radius:12px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #ccc;border-radius:7px;font:inherit}
+textarea{min-height:90px}
+.submit{background:#5425a8;color:white}
+.modal{display:none;position:fixed;inset:0;background:#0009;z-index:10;overflow:auto;padding:25px}
+.modal-box{background:white;max-width:450px;margin:40px auto;padding:22px;border-radius:12px}
+.close{float:left;background:#eee}
+footer{background:#302047;color:white;text-align:center;padding:30px;margin-top:40px}
 </style>
 </head>
 <body>
 
-<div class="topbar">
- <span>دنیایی برای خرید، فروش و خدمات</span>
- <span>خرید و فروش در چند کشور</span>
-</div>
-
 <header>
- <div class="logo">ALZAHRA <span>ONLINE</span></div>
- <nav>
-  <a href="#">خانه</a>
-  <a href="#categories">دسته‌بندی‌ها</a>
-  <a href="#listings">آگهی‌ها</a>
-  <a href="#footer">درباره ما</a>
- </nav>
- <div class="actions">
-  <button class="btn outline" onclick="openModal('authModal')">ورود / ثبت‌نام</button>
-  <button class="btn yellow" onclick="openModal('listingModal')">+ ثبت آگهی</button>
- </div>
+<div class="top">
+<div class="logo">ALZAHRA <span>ONLINE</span></div>
+<button class="login" onclick="openModal('authModal')">ورود / ثبت‌نام</button>
+</div>
 </header>
 
+<nav>
+<a href="#">صفحه اصلی</a>
+<a href="#categories">دسته‌بندی‌ها</a>
+<a href="#ads">آخرین آگهی‌ها</a>
+<a href="#new-ad">ثبت آگهی</a>
+<a href="#contact">تماس با ما</a>
+</nav>
+
 <section class="hero">
- <div>
-  <span class="badge">بازار آنلاین چندکشوری</span>
-  <h1>هر چیزی را پیدا کن، بفروش یا معرفی کن</h1>
-  <p>خرید، فروش و ارائه خدمات در یک بازار آنلاین</p>
-  <button class="btn yellow" onclick="document.getElementById('listings').scrollIntoView()">مشاهده آگهی‌ها</button>
- </div>
- <div style="font-size:75px">🛍️</div>
+<h1>به الزهرا آنلاین خوش آمدید</h1>
+<p>دنیایی برای خرید، فروش و خدمات</p>
+<button onclick="document.getElementById('new-ad').scrollIntoView()">ثبت آگهی رایگان</button>
 </section>
 
-<div class="searchbox">
- <input id="searchInput" placeholder="دنبال چه چیزی هستید؟">
- <button class="primary" onclick="loadListings()">جست‌وجو</button>
+<div class="container" id="categories">
+<h2 class="title">دسته‌بندی آگهی‌ها</h2>
+<div class="categories">
+<div class="category" onclick="filterAds('موبایل')">📱<br>موبایل</div>
+<div class="category" onclick="filterAds('لوازم خانه')">🏠<br>لوازم خانه</div>
+<div class="category" onclick="filterAds('وسایل نقلیه')">🚗<br>وسایل نقلیه</div>
+<div class="category" onclick="filterAds('پوشاک')">👕<br>پوشاک</div>
+<div class="category" onclick="filterAds('املاک')">🏢<br>املاک</div>
+<div class="category" onclick="filterAds('خدمات')">🛠️<br>خدمات</div>
+</div>
 </div>
 
-<main class="container">
- <section id="categories">
-  <div class="section-title"><h2>دسته‌بندی‌ها</h2></div>
-  <div class="categories">
-   <div class="category" onclick="filterCategory('موبایل و دیجیتال')"><span class="icon">📱</span>موبایل و دیجیتال</div>
-   <div class="category" onclick="filterCategory('خانه و آشپزخانه')"><span class="icon">🏠</span>خانه و آشپزخانه</div>
-   <div class="category" onclick="filterCategory('وسایل نقلیه')"><span class="icon">🚗</span>وسایل نقلیه</div>
-   <div class="category" onclick="filterCategory('پوشاک')"><span class="icon">👕</span>پوشاک</div>
-   <div class="category" onclick="filterCategory('خدمات')"><span class="icon">🛠️</span>خدمات</div>
-   <div class="category" onclick="filterCategory('املاک')"><span class="icon">🏢</span>املاک</div>
-  </div>
- </section>
+<div class="container" id="ads">
+<h2 class="title">آخرین آگهی‌ها</h2>
+<div style="margin-bottom:15px">
+<input id="search" placeholder="جستجوی آگهی..." oninput="searchAds()">
+</div>
+<div class="ads" id="adList"></div>
+</div>
 
- <section id="listings" style="margin-top:40px">
-  <div class="section-title"><h2>جدیدترین آگهی‌ها</h2></div>
-  <div class="filters">
-   <select id="countryFilter" onchange="loadListings()">
-    <option value="">همه کشورها</option>
-    <option>ایران</option><option>افغانستان</option>
-    <option>آلمان</option><option>ترکیه</option>
-    <option>پاکستان</option><option>امارات</option>
-   </select>
-   <select id="currencyView">
-    <option value="IRR">تومان</option>
-    <option value="AFN">افغانی</option>
-    <option value="EUR">یورو</option>
-    <option value="USD">دلار</option>
-   </select>
-   <button class="btn outline" onclick="loadListings()">نمایش همه</button>
-  </div>
-  <div id="listingGrid" class="listings">
-   <div class="empty">در حال دریافت آگهی‌ها...</div>
-  </div>
- </section>
+<div class="container panel" id="new-ad">
+<h2>ثبت آگهی جدید</h2>
+<p id="loginStatus">برای ثبت آگهی ابتدا وارد حساب شوید.</p>
+<button class="submit" onclick="openModal('authModal')">ورود / ثبت‌نام</button>
+</div>
 
- <section id="userPanel" class="user-panel">
-  <h2>پنل کاربری من</h2>
-  <p id="userEmail"></p>
-  <div class="notification">🔔 اعلان‌ها و وضعیت آگهی‌های شما</div>
-  <button class="btn yellow" onclick="openModal('listingModal')">ثبت آگهی جدید</button>
-  <button class="btn outline" onclick="logout()">خروج از حساب</button>
- </section>
-</main>
+<div class="modal" id="authModal">
+<div class="modal-box">
+<button class="close" onclick="closeModal('authModal')">بستن ✖</button>
+<h2>حساب کاربری</h2>
+<form id="authForm">
+<select id="authMode">
+<option value="login">ورود به حساب</option>
+<option value="register">ثبت‌نام جدید</option>
+</select>
+<input id="email" type="email" placeholder="ایمیل" required>
+<input id="password" type="password" placeholder="رمز عبور (حداقل ۸ حرف)" required minlength="8">
+<button class="submit" type="submit">ادامه</button>
+<button type="button" onclick="forgotPassword()">فراموشی رمز عبور</button>
+</form>
+<p id="authMessage"></p>
+</div>
+</div>
 
-<footer id="footer">
- <strong>ALZAHRA ONLINE</strong>
- <p>دنیایی برای خرید، فروش و خدمات</p>
- <p>بازار آنلاین برای ارتباط خریداران و فروشندگان در کشورهای مختلف.</p>
- <small>© ALZAHRA ONLINE</small>
+<div class="modal" id="adModal">
+<div class="modal-box">
+<button class="close" onclick="closeModal('adModal')">بستن ✖</button>
+<h2>ثبت آگهی</h2>
+<form id="adForm">
+<input id="adTitle" placeholder="عنوان آگهی" required maxlength="150">
+<select id="adCategory" required>
+<option value="">دسته‌بندی</option>
+<option>موبایل</option>
+<option>لوازم خانه</option>
+<option>وسایل نقلیه</option>
+<option>پوشاک</option>
+<option>املاک</option>
+<option>خدمات</option>
+</select>
+<input id="adPrice" type="number" min="0" placeholder="قیمت">
+<select id="adCurrency">
+<option value="IRR">تومان / ریال</option>
+<option value="AFN">افغانی</option>
+<option value="EUR">یورو</option>
+<option value="USD">دلار</option>
+</select>
+<input id="adCountry" placeholder="کشور">
+<input id="adCity" placeholder="شهر">
+<textarea id="adDescription" placeholder="توضیحات آگهی"></textarea>
+<label>عکس آگهی:</label>
+<input id="adImage" type="file" accept="image/*" required>
+<button class="submit" type="submit">انتشار آگهی</button>
+</form>
+<p id="adMessage"></p>
+</div>
+</div>
+
+<footer id="contact">
+<h2>ALZAHRA ONLINE</h2>
+دنیایی برای خرید، فروش و خدمات
+<br>© تمامی حقوق محفوظ است.
 </footer>
 
-<!-- LOGIN / REGISTER -->
-<div class="modal" id="authModal">
- <div class="modal-box">
-  <button class="close" onclick="closeModal('authModal')">×</button>
-  <h2 id="authTitle">ورود به حساب کاربری</h2>
-  <div class="form-group">
-   <label>ایمیل</label>
-   <input type="email" id="authEmail" placeholder="example@gmail.com">
-  </div>
-  <div class="form-group">
-   <label>رمز عبور</label>
-   <input type="password" id="authPassword" placeholder="حداقل ۸ کاراکتر">
-  </div>
-  <button class="primary full" id="authButton" onclick="login()">ورود</button>
-  <p class="message" id="authMessage"></p>
-  <p style="font-size:13px">
-   <a href="#" onclick="toggleAuth(event)">حساب ندارید؟ ثبت‌نام کنید</a>
-  </p>
-  <p style="font-size:13px">
-   <a href="#" onclick="forgotPassword(event)">فراموشی رمز عبور</a>
-  </p>
- </div>
-</div>
+<script>
+const API = "https://alzahra-online-api.onrender.com";
+let token = localStorage.getItem("alzahra_token") || "";
 
-<!-- CREATE LISTING -->
-<div class="modal" id="listingModal">
- <div class="modal-box">
-  <button class="close" onclick="closeModal('listingModal')">×</button>
-  <h2>ثبت آگهی جدید</h2>
-  <div class="form-group">
-   <label>عنوان آگهی</label>
-   <input id="adTitle" maxlength="150" placeholder="عنوان آگهی">
-  </div>
-  <div class="form-group">
-   <label>دسته‌بندی</label>
-   <select id="adCategory">
-    <option>موبایل و دیجیتال</option><option>خانه و آشپزخانه</option>
-    <option>وسایل نقلیه</option><option>پوشاک</option>
-    <option>خدمات</option><option>املاک</option>
-   </select>
-  </div>
-  <div class="form-group">
-   <label>قیمت</label>
-   <input
+function openModal(id){document.getElementById(id).style.display="block"}
+function closeModal(id){document.getElementById(id).style.display="none"}
+
+async function apiRequest(path, options={}) {
+ const response = await fetch(API + path, {
+  ...options,
+  headers:{
+   "Content-Type":"application/json",
+   ...(token ? {"Authorization":"Bearer "+token}: {}),
+   ...(options.headers || {})
+  }
+ });
+ const data = await response.json().catch(()=>({}));
+ if(!response.ok) throw new Error(data.error || "خطا در ارتباط با سرور");
+ return data;
+}
+
+document.getElementById("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const mode=document.getElementById("authMode").value;
+ const message=document.getElementById("authMessage");
+ message.textContent="لطفاً صبر کنید...";
+ try{
+  const data=await apiRequest("/api/"+(mode==="register"?"register":"login"),{
+   method:"POST",
+   body:JSON.stringify({
+    email:document.getElementById("email").value,
+    password:document.getElementById("password").value
+   })
+ 
