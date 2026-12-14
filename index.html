@@ -177,4 +177,118 @@ document.getElementById("authForm").addEventListener("submit",async e=>{
     email:document.getElementById("email").value,
     password:document.getElementById("password").value
    })
- 
+  });
+  if(mode==="register"){
+   message.textContent=data.message;
+  }else{
+   token=data.token;
+   localStorage.setItem("alzahra_token",token);
+   message.textContent="ورود موفق بود.";
+   closeModal("authModal");
+   updateUser();
+  }
+ }catch(error){message.textContent=error.message}
+});
+
+async function forgotPassword(){
+ const email=document.getElementById("email").value;
+ if(!email){alert("ابتدا ایمیل خود را وارد کنید.");return}
+ try{
+  const data=await apiRequest("/api/forgot-password",{
+   method:"POST",body:JSON.stringify({email})
+  });
+  alert(data.message);
+ }catch(error){alert(error.message)}
+}
+
+async function updateUser(){
+ if(!token)return;
+ try{
+  const data=await apiRequest("/api/me");
+  document.getElementById("loginStatus").textContent="وارد شده‌اید: "+data.user.email;
+  document.getElementById("new-ad").querySelector("button").textContent="ثبت آگهی جدید";
+  document.getElementById("new-ad").querySelector("button").onclick=()=>openModal("adModal");
+ }catch(error){
+  token="";
+  localStorage.removeItem("alzahra_token");
+ }
+}
+
+document.getElementById("adForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const message=document.getElementById("adMessage");
+ const file=document.getElementById("adImage").files[0];
+ if(!token){message.textContent="ابتدا وارد حساب شوید.";return}
+ if(!file){message.textContent="عکس آگهی را انتخاب کنید.";return}
+ if(file.size>5*1024*1024){message.textContent="حجم عکس باید کمتر از ۵ مگابایت باشد.";return}
+
+ message.textContent="در حال ثبت آگهی...";
+ const reader=new FileReader();
+ reader.onload=async()=>{
+  try{
+   await apiRequest("/api/listings",{
+    method:"POST",
+    body:JSON.stringify({
+     title:document.getElementById("adTitle").value,
+     category:document.getElementById("adCategory").value,
+     price:document.getElementById("adPrice").value,
+     currency:document.getElementById("adCurrency").value,
+     country:document.getElementById("adCountry").value,
+     city:document.getElementById("adCity").value,
+     description:document.getElementById("adDescription").value,
+     image_url:reader.result
+    })
+   });
+   message.textContent="آگهی با موفقیت ذخیره شد.";
+   e.target.reset();
+   await loadListings();
+  }catch(error){message.textContent=error.message}
+ };
+ reader.readAsDataURL(file);
+});
+
+async function loadListings(){
+ const list=document.getElementById("adList");
+ try{
+  const ads=await apiRequest("/api/listings");
+  list.innerHTML="";
+  ads.forEach(ad=>{
+   const card=document.createElement("div");
+   card.className="card";
+   const img=document.createElement("img");
+   img.src=ad.image_url || "https://via.placeholder.com/400x200";
+   img.alt=ad.title;
+   const title=document.createElement("h3");
+   title.textContent=ad.title;
+   const price=document.createElement("div");
+   price.className="price";
+   price.textContent=(ad.price || "توافقی")+" "+(ad.currency || "");
+   const location=document.createElement("div");
+   location.className="location";
+   location.textContent=(ad.country || "")+" "+(ad.city || "");
+   const desc=document.createElement("p");
+   desc.textContent=ad.description || "";
+   card.append(img,title,price,location,desc);
+   list.appendChild(card);
+  });
+  if(!ads.length)list.textContent="هنوز آگهی ثبت نشده است.";
+ }catch(error){list.textContent="بارگذاری آگهی‌ها انجام نشد."}
+}
+
+function searchAds(){
+ const q=document.getElementById("search").value.trim().toLowerCase();
+ document.querySelectorAll("#adList .card").forEach(card=>{
+  card.style.display=card.innerText.toLowerCase().includes(q)?"block":"none";
+ });
+}
+function filterAds(category){
+ document.querySelectorAll("#adList .card").forEach(card=>{
+  card.style.display=card.innerText.includes(category)?"block":"none";
+ });
+}
+
+updateUser();
+loadListings();
+</script>
+</body>
+</html>
