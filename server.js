@@ -48,9 +48,7 @@ app.use((req, res, next) => {
 // DATABASE
 const pool = new Pool({
   connectionString: DATABASE_URL,
-  ssl: DATABASE_URL
-    ? { rejectUnauthorized: false }
-    : false
+  ssl: DATABASE_URL ? { rejectUnauthorized: false } : false
 });
 
 // EMAIL
@@ -99,10 +97,7 @@ function makeToken() {
 }
 
 function hashToken(token) {
-  return crypto
-    .createHash("sha256")
-    .update(token)
-    .digest("hex");
+  return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 function isValidEmail(email) {
@@ -113,21 +108,14 @@ function isValidEmail(email) {
 function auth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
-
-    const token = header.startsWith("Bearer ")
-      ? header.slice(7)
-      : "";
+    const token = header.startsWith("Bearer ") ? header.slice(7) : "";
 
     if (!token) {
-      return res.status(401).json({
-        error: "Login required"
-      });
+      return res.status(401).json({ error: "Login required" });
     }
 
     req.user = jwt.verify(token, JWT_SECRET);
-
     next();
-
   } catch {
     return res.status(401).json({
       error: "Invalid or expired login"
@@ -140,19 +128,17 @@ app.get("/", (req, res) => {
   res.send("ALZAHRA ONLINE API is running");
 });
 
-// REGISTER
+// REGISTER + RESEND VERIFICATION
 app.post("/api/register", async (req, res) => {
-  try {
-    const email = String(req.body.email || "")
-      .trim()
-      .toLowerCase();
+  let userId = null;
+  let isNewUser = false;
 
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
     const password = String(req.body.password || "");
 
     if (!isValidEmail(email)) {
-      return res.status(400).json({
-        error: "Invalid email"
-      });
+      return res.status(400).json({ error: "Invalid email" });
     }
 
     if (password.length < 8 || password.length > 128) {
@@ -161,19 +147,66 @@ app.post("/api/register", async (req, res) => {
       });
     }
 
-    const passwordHash = await bcrypt.hash(password, 12);
-    const token = makeToken();
-
-    const result = await pool.query(
-      `INSERT INTO users
-       (email, password, verify_token, verify_expires)
-       VALUES ($1, $2, $3, NOW() + INTERVAL '24 hours')
-       RETURNING id`,
-      [email, passwordHash, hashToken(token)]
+    const existing = await pool.query(
+      `SELECT id, verified, verify_expires
+       FROM users
+       WHERE email = $1`,
+      [email]
     );
 
-    const link =
-      `${API_URL}/api/verify-email?token=${token}`;
+    if (existing.rowCount > 0) {
+      const user = existing.rows[0];
+
+      if (user.verified) {
+        return res.status(409).json({
+          error: "این ایمیل قبلاً تأیید شده است. وارد شوید."
+        });
+      }
+
+      // 30-minute cooldown
+      const recent = await pool.query(
+        `SELECT id
+         FROM users
+         WHERE id = $1
+         AND verify_expires > NOW() + INTERVAL '23 hours 30 minutes'`,
+        [user.id]
+      );
+
+      if (recent.rowCount > 0) {
+        return res.status(429).json({
+          error: "لینک تأیید اخیراً ارسال شده است. لطفاً ایمیل خود را بررسی کنید و ۳۰ دقیقه بعد دوباره تلاش کنید."
+        });
+      }
+
+      // Keep the existing password.
+      userId = user.id;
+
+    } else {
+      const passwordHash = await bcrypt.hash(password, 12);
+
+      const inserted = await pool.query(
+        `INSERT INTO users (email, password, verified)
+         VALUES ($1, $2, FALSE)
+         RETURNING id`,
+        [email, passwordHash]
+      );
+
+      userId = inserted.rows[0].id;
+      isNewUser = true;
+    }
+
+    const token = makeToken();
+    const tokenHash = hashToken(token);
+
+    await pool.query(
+      `UPDATE users
+       SET verify_token = $1,
+           verify_expires = NOW() + INTERVAL '24 hours'
+       WHERE id = $2 AND verified = FALSE`,
+      [tokenHash, userId]
+    );
+
+    const link = `${API_URL}/api/verify-email?token=${token}`;
 
     try {
       await transporter.sendMail({
@@ -181,10 +214,10 @@ app.post("/api/register", async (req, res) => {
         to: email,
         subject: "تأیید ایمیل ALZAHRA ONLINE",
         html: `
-          <div dir="rtl">
+          <div dir="rtl" style="font-family:Arial,sans-serif">
             <h2>به ALZAHRA ONLINE خوش آمدید</h2>
             <p>برای تأیید ایمیل خود روی لینک زیر بزنید:</p>
-            <a href="${link}">تأیید ایمیل</a>
+            <p><a href="${link}">تأیید ایمیل</a></p>
             <p>این لینک تا ۲۴ ساعت اعتبار دارد.</p>
           </div>
         `
@@ -193,25 +226,28 @@ app.post("/api/register", async (req, res) => {
     } catch (mailError) {
       console.error("Email sending failed:", mailError);
 
+      // Keep account but invalidate unsent token.
       await pool.query(
-        `DELETE FROM users
+        `UPDATE users
+         SET verify_token = NULL,
+             verify_expires = NULL
          WHERE id = $1 AND verified = FALSE`,
-        [result.rows[0].id]
+        [userId]
       );
 
       return res.status(503).json({
-        error: "ارسال ایمیل انجام نشد. دوباره تلاش کنید."
+        error: "ارسال ایمیل انجام نشد. تنظیمات ایمیل را بررسی کنید و دوباره تلاش کنید."
       });
     }
 
-    return res.status(201).json({
-      message: "ثبت‌نام انجام شد. ایمیل خود را بررسی کنید."
+    return res.status(isNewUser ? 201 : 200).json({
+      message: "لینک تأیید ایمیل ارسال شد. صندوق ورودی و پوشه Spam را بررسی کنید."
     });
 
   } catch (error) {
     if (error.code === "23505") {
       return res.status(409).json({
-        error: "این ایمیل قبلاً ثبت شده است."
+        error: "این ایمیل قبلاً ثبت شده است. اگر هنوز تأیید نشده، کمی بعد دوباره تلاش کنید."
       });
     }
 
@@ -255,20 +291,14 @@ app.get("/api/verify-email", async (req, res) => {
 
   } catch (error) {
     console.error("Verification error:", error);
-
-    return res.status(500).send(
-      "خطا در تأیید ایمیل."
-    );
+    return res.status(500).send("خطا در تأیید ایمیل.");
   }
 });
 
 // LOGIN
 app.post("/api/login", async (req, res) => {
   try {
-    const email = String(req.body.email || "")
-      .trim()
-      .toLowerCase();
-
+    const email = String(req.body.email || "").trim().toLowerCase();
     const password = String(req.body.password || "");
 
     const result = await pool.query(
@@ -292,10 +322,7 @@ app.post("/api/login", async (req, res) => {
       });
     }
 
-    const passwordCorrect = await bcrypt.compare(
-      password,
-      user.password
-    );
+    const passwordCorrect = await bcrypt.compare(password, user.password);
 
     if (!passwordCorrect) {
       return res.status(401).json({
@@ -304,10 +331,7 @@ app.post("/api/login", async (req, res) => {
     }
 
     const token = jwt.sign(
-      {
-        id: user.id,
-        email: user.email
-      },
+      { id: user.id, email: user.email },
       JWT_SECRET,
       { expiresIn: "7d" }
     );
@@ -323,20 +347,14 @@ app.post("/api/login", async (req, res) => {
 
   } catch (error) {
     console.error("Login error:", error);
-
-    return res.status(500).json({
-      error: "Login failed"
-    });
+    return res.status(500).json({ error: "Login failed" });
   }
 });
 
 // FORGOT PASSWORD
 app.post("/api/forgot-password", async (req, res) => {
   try {
-    const email = String(req.body.email || "")
-      .trim()
-      .toLowerCase();
-
+    const email = String(req.body.email || "").trim().toLowerCase();
     const token = makeToken();
 
     const result = await pool.query(
@@ -350,8 +368,7 @@ app.post("/api/forgot-password", async (req, res) => {
     );
 
     if (result.rowCount) {
-      const link =
-        `${API_URL}/api/reset-password?token=${token}`;
+      const link = `${API_URL}/api/reset-password?token=${token}`;
 
       try {
         await transporter.sendMail({
@@ -391,7 +408,6 @@ app.post("/api/forgot-password", async (req, res) => {
 
   } catch (error) {
     console.error("Forgot password error:", error);
-
     return res.status(500).json({
       error: "Password recovery failed"
     });
@@ -414,18 +430,11 @@ app.get("/api/reset-password", (req, res) => {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>تغییر رمز عبور</title>
     </head>
-    <body dir="rtl"
-      style="font-family:sans-serif;padding:30px">
-
+    <body dir="rtl" style="font-family:sans-serif;padding:30px">
       <h2>تغییر رمز عبور</h2>
 
       <form method="POST" action="/api/reset-password">
-
-        <input
-          type="hidden"
-          name="token"
-          value="${token}"
-        >
+        <input type="hidden" name="token" value="${token}">
 
         <input
           type="password"
@@ -438,12 +447,8 @@ app.get("/api/reset-password", (req, res) => {
 
         <br><br>
 
-        <button type="submit">
-          ذخیره رمز جدید
-        </button>
-
+        <button type="submit">ذخیره رمز جدید</button>
       </form>
-
     </body>
     </html>
   `);
@@ -493,10 +498,7 @@ app.post(
 
     } catch (error) {
       console.error("Reset password error:", error);
-
-      return res.status(500).send(
-        "خطا در تغییر رمز."
-      );
+      return res.status(500).send("خطا در تغییر رمز.");
     }
   }
 );
@@ -512,21 +514,14 @@ app.get("/api/me", auth, async (req, res) => {
     );
 
     if (!result.rowCount) {
-      return res.status(404).json({
-        error: "User not found"
-      });
+      return res.status(404).json({ error: "User not found" });
     }
 
-    return res.json({
-      user: result.rows[0]
-    });
+    return res.json({ user: result.rows[0] });
 
   } catch (error) {
     console.error("User error:", error);
-
-    return res.status(500).json({
-      error: "Could not load user"
-    });
+    return res.status(500).json({ error: "Could not load user" });
   }
 });
 
@@ -543,10 +538,7 @@ app.get("/api/listings", async (req, res) => {
 
   } catch (error) {
     console.error("Listings error:", error);
-
-    return res.status(500).json({
-      error: "Could not load listings"
-    });
+    return res.status(500).json({ error: "Could not load listings" });
   }
 });
 
@@ -578,25 +570,13 @@ app.post("/api/listings", auth, async (req, res) => {
       cleanPrice = Number(price);
 
       if (!Number.isFinite(cleanPrice) || cleanPrice < 0) {
-        return res.status(400).json({
-          error: "قیمت نامعتبر است."
-        });
+        return res.status(400).json({ error: "قیمت نامعتبر است." });
       }
     }
 
     const result = await pool.query(
       `INSERT INTO listings
-       (
-         user_id,
-         title,
-         category,
-         price,
-         currency,
-         country,
-         city,
-         description,
-         image_url
-       )
+       (user_id, title, category, price, currency, country, city, description, image_url)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        RETURNING *`,
       [
@@ -616,36 +596,24 @@ app.post("/api/listings", auth, async (req, res) => {
 
   } catch (error) {
     console.error("Create listing error:", error);
-
-    return res.status(500).json({
-      error: "Could not save listing"
-    });
+    return res.status(500).json({ error: "Could not save listing" });
   }
 });
 
 // START SERVER
 async function start() {
   if (!DATABASE_URL || !JWT_SECRET) {
-    throw new Error(
-      "DATABASE_URL and JWT_SECRET must be set"
-    );
+    throw new Error("DATABASE_URL and JWT_SECRET must be set");
   }
 
-  if (
-    !process.env.GMAIL_USER ||
-    !process.env.GMAIL_APP_PASSWORD
-  ) {
-    throw new Error(
-      "GMAIL_USER and GMAIL_APP_PASSWORD must be set"
-    );
+  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
+    throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD must be set");
   }
 
   await setupDatabase();
 
   app.listen(PORT, () => {
-    console.log(
-      "ALZAHRA ONLINE API started on port " + PORT
-    );
+    console.log("ALZAHRA ONLINE API started on port " + PORT);
   });
 }
 
