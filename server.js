@@ -14,10 +14,10 @@ const PORT = process.env.PORT || 3000;
 const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET;
 
-const API_URL = "https://bazarak-api.onrender.com";
+const API_URL = "https://alzahar-online-api.onrender.com";
 
 const ALLOWED_ORIGINS = [
-  "https://bazarak-k355.onrender.com"
+  "https://alzahra-online.onrender.com"
 ];
 
 // CORS
