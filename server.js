@@ -1,66 +1,38 @@
 const express = require("express");
 const { Pool } = require("pg");
-const nodemailer = require("nodemailer");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 
 const app = express();
-
 app.use(express.json({ limit: "10mb" }));
 
-// CONFIGURATION
 const PORT = process.env.PORT || 3000;
 const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET;
-
+const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const API_URL = "https://alzahra-online-api.onrender.com";
+const RESEND_FROM = "ALZAHRA ONLINE <onboarding@resend.dev>";
 
-const ALLOWED_ORIGINS = [
-  "https://alzahra-online.onrender.com"
-];
+const ALLOWED_ORIGINS = ["https://alzahra-online.onrender.com"];
 
-// CORS
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-
   if (origin && ALLOWED_ORIGINS.includes(origin)) {
     res.header("Access-Control-Allow-Origin", origin);
   }
-
   res.header("Vary", "Origin");
-  res.header(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Authorization"
-  );
-  res.header(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
-
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
-
+  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
-// DATABASE
 const pool = new Pool({
   connectionString: DATABASE_URL,
   ssl: DATABASE_URL ? { rejectUnauthorized: false } : false
 });
 
-// EMAIL
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.GMAIL_USER,
-    pass: process.env.GMAIL_APP_PASSWORD
-  }
-});
-
-// DATABASE TABLES
 async function setupDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
@@ -88,23 +60,47 @@ async function setupDatabase() {
       image_url TEXT,
       created_at TIMESTAMP DEFAULT NOW()
     );
+
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS verify_code_sent_at TIMESTAMP;
   `);
 }
 
-// HELPERS
-function makeToken() {
-  return crypto.randomBytes(32).toString("hex");
+function hashValue(value) {
+  return crypto.createHash("sha256").update(String(value)).digest("hex");
 }
 
-function hashToken(token) {
-  return crypto.createHash("sha256").update(token).digest("hex");
+function makeCode() {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+function makeToken() {
+  return crypto.randomBytes(32).toString("hex");
 }
 
 function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// AUTHENTICATION
+async function sendEmail({ to, subject, html }) {
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      "Authorization": `Bearer ${RESEND_API_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ from: RESEND_FROM, to: [to], subject, html })
+  });
+
+  const result = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    console.error("Resend API error:", response.status, result);
+    throw new Error("Email delivery failed");
+  }
+
+  return result;
+}
+
 function auth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
@@ -116,46 +112,41 @@ function auth(req, res, next) {
 
     req.user = jwt.verify(token, JWT_SECRET);
     next();
+
   } catch {
-    return res.status(401).json({
-      error: "Invalid or expired login"
-    });
+    return res.status(401).json({ error: "Invalid or expired login" });
   }
 }
 
-// HOME
 app.get("/", (req, res) => {
   res.send("ALZAHRA ONLINE API is running");
 });
 
-// REGISTER + RESEND VERIFICATION
+// REGISTER
 app.post("/api/register", async (req, res) => {
-  let userId = null;
-  let isNewUser = false;
-
   try {
     const email = String(req.body.email || "").trim().toLowerCase();
     const password = String(req.body.password || "");
 
     if (!isValidEmail(email)) {
-      return res.status(400).json({ error: "Invalid email" });
+      return res.status(400).json({ error: "ایمیل معتبر وارد کنید." });
     }
 
     if (password.length < 8 || password.length > 128) {
       return res.status(400).json({
-        error: "Password must be 8 to 128 characters"
+        error: "رمز عبور باید بین ۸ تا ۱۲۸ حرف باشد."
       });
     }
 
+    let user;
+
     const existing = await pool.query(
-      `SELECT id, verified, verify_expires
-       FROM users
-       WHERE email = $1`,
+      "SELECT id, password, verified, verify_code_sent_at FROM users WHERE email = $1",
       [email]
     );
 
-    if (existing.rowCount > 0) {
-      const user = existing.rows[0];
+    if (existing.rowCount) {
+      user = existing.rows[0];
 
       if (user.verified) {
         return res.status(409).json({
@@ -163,135 +154,209 @@ app.post("/api/register", async (req, res) => {
         });
       }
 
-      // 30-minute cooldown
-      const recent = await pool.query(
-        `SELECT id
-         FROM users
-         WHERE id = $1
-         AND verify_expires > NOW() + INTERVAL '23 hours 30 minutes'`,
-        [user.id]
-      );
+      const passwordMatches = await bcrypt.compare(password, user.password);
 
-      if (recent.rowCount > 0) {
-        return res.status(429).json({
-          error: "لینک تأیید اخیراً ارسال شده است. لطفاً ایمیل خود را بررسی کنید و ۳۰ دقیقه بعد دوباره تلاش کنید."
+      if (!passwordMatches) {
+        return res.status(409).json({
+          error: "برای این ایمیل ثبت‌نام ناتمام وجود دارد؛ با همان رمز قبلی ادامه دهید."
         });
       }
 
-      // Keep the existing password.
-      userId = user.id;
+      if (
+        user.verify_code_sent_at &&
+        Date.now() - new Date(user.verify_code_sent_at).getTime() < 60000
+      ) {
+        return res.status(429).json({
+          error: "کد اخیراً ارسال شده است. یک دقیقه دیگر دوباره تلاش کنید."
+        });
+      }
 
     } else {
       const passwordHash = await bcrypt.hash(password, 12);
 
       const inserted = await pool.query(
         `INSERT INTO users (email, password, verified)
-         VALUES ($1, $2, FALSE)
-         RETURNING id`,
+         VALUES ($1, $2, FALSE) RETURNING id`,
         [email, passwordHash]
       );
 
-      userId = inserted.rows[0].id;
-      isNewUser = true;
+      user = { id: inserted.rows[0].id };
     }
 
-    const token = makeToken();
-    const tokenHash = hashToken(token);
+    const code = makeCode();
 
     await pool.query(
       `UPDATE users
        SET verify_token = $1,
-           verify_expires = NOW() + INTERVAL '24 hours'
+           verify_expires = NOW() + INTERVAL '10 minutes',
+           verify_code_sent_at = NOW()
        WHERE id = $2 AND verified = FALSE`,
-      [tokenHash, userId]
+      [hashValue(code), user.id]
     );
 
-    const link = `${API_URL}/api/verify-email?token=${token}`;
-
     try {
-      await transporter.sendMail({
-        from: process.env.GMAIL_USER,
+      await sendEmail({
         to: email,
-        subject: "تأیید ایمیل ALZAHRA ONLINE",
+        subject: "کد تأیید ALZAHRA ONLINE",
         html: `
-          <div dir="rtl" style="font-family:Arial,sans-serif">
+          <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:520px;margin:auto">
             <h2>به ALZAHRA ONLINE خوش آمدید</h2>
-            <p>برای تأیید ایمیل خود روی لینک زیر بزنید:</p>
-            <p><a href="${link}">تأیید ایمیل</a></p>
-            <p>این لینک تا ۲۴ ساعت اعتبار دارد.</p>
-          </div>
-        `
+            <p>کد تأیید ایمیل شما:</p>
+            <div style="font-size:32px;font-weight:bold;letter-spacing:8px;background:#f3effb;padding:18px;text-align:center;border-radius:10px">
+              ${code}
+            </div>
+            <p>این کد تا ۱۰ دقیقه اعتبار دارد.</p>
+            <p>آن را در اختیار دیگران قرار ندهید.</p>
+          </div>`
       });
 
     } catch (mailError) {
-      console.error("Email sending failed:", mailError);
+      console.error("Registration email failed:", mailError.message);
 
-      // Keep account but invalidate unsent token.
       await pool.query(
         `UPDATE users
          SET verify_token = NULL,
-             verify_expires = NULL
+             verify_expires = NULL,
+             verify_code_sent_at = NULL
          WHERE id = $1 AND verified = FALSE`,
-        [userId]
+        [user.id]
       );
 
       return res.status(503).json({
-        error: "ارسال ایمیل انجام نشد. تنظیمات ایمیل را بررسی کنید و دوباره تلاش کنید."
+        error: "ارسال ایمیل انجام نشد. اگر از onboarding@resend.dev استفاده می‌کنید، فقط ایمیل ثبت‌شده در حساب Resend مجاز است."
       });
     }
 
-    return res.status(isNewUser ? 201 : 200).json({
-      message: "لینک تأیید ایمیل ارسال شد. صندوق ورودی و پوشه Spam را بررسی کنید."
+    return res.status(existing.rowCount ? 200 : 201).json({
+      message: "کد ۶ رقمی به ایمیل شما ارسال شد. پوشه Spam را هم بررسی کنید."
     });
 
   } catch (error) {
-    if (error.code === "23505") {
-      return res.status(409).json({
-        error: "این ایمیل قبلاً ثبت شده است. اگر هنوز تأیید نشده، کمی بعد دوباره تلاش کنید."
-      });
-    }
-
     console.error("Registration error:", error);
-
-    return res.status(500).json({
-      error: "Registration failed"
-    });
+    return res.status(500).json({ error: "خطا در ثبت‌نام." });
   }
 });
 
-// VERIFY EMAIL
-app.get("/api/verify-email", async (req, res) => {
+// VERIFY CODE
+app.post("/api/verify-code", async (req, res) => {
   try {
-    const token = String(req.query.token || "");
+    const email = String(req.body.email || "").trim().toLowerCase();
+    const code = String(req.body.code || "").trim();
 
-    if (!/^[a-f0-9]{64}$/.test(token)) {
-      return res.status(400).send("لینک نامعتبر است.");
+    if (!isValidEmail(email) || !/^\d{6}$/.test(code)) {
+      return res.status(400).json({
+        error: "ایمیل و کد ۶ رقمی معتبر وارد کنید."
+      });
     }
 
     const result = await pool.query(
       `UPDATE users
        SET verified = TRUE,
            verify_token = NULL,
-           verify_expires = NULL
-       WHERE verify_token = $1
-       AND verify_expires > NOW()
-       RETURNING id`,
-      [hashToken(token)]
+           verify_expires = NULL,
+           verify_code_sent_at = NULL
+       WHERE email = $1
+         AND verified = FALSE
+         AND verify_token = $2
+         AND verify_expires > NOW()
+       RETURNING id, email`,
+      [email, hashValue(code)]
     );
 
     if (!result.rowCount) {
-      return res.status(400).send(
-        "لینک تأیید نامعتبر یا منقضی شده است."
-      );
+      return res.status(400).json({
+        error: "کد نادرست یا منقضی شده است. کد تازه درخواست کنید."
+      });
     }
 
-    return res.send(
-      "ایمیل شما با موفقیت تأیید شد. اکنون می‌توانید وارد شوید."
-    );
+    return res.json({
+      message: "ایمیل با موفقیت تأیید شد. اکنون وارد حساب شوید."
+    });
 
   } catch (error) {
-    console.error("Verification error:", error);
-    return res.status(500).send("خطا در تأیید ایمیل.");
+    console.error("Code verification error:", error);
+    return res.status(500).json({ error: "خطا در تأیید کد." });
+  }
+});
+
+// RESEND CODE
+app.post("/api/resend-code", async (req, res) => {
+  try {
+    const email = String(req.body.email || "").trim().toLowerCase();
+
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: "ایمیل معتبر وارد کنید." });
+    }
+
+    const found = await pool.query(
+      "SELECT id, verified, verify_code_sent_at FROM users WHERE email = $1",
+      [email]
+    );
+
+    if (!found.rowCount || found.rows[0].verified) {
+      return res.status(404).json({
+        error: "حساب تأییدنشده‌ای با این ایمیل پیدا نشد."
+      });
+    }
+
+    const user = found.rows[0];
+
+    if (
+      user.verify_code_sent_at &&
+      Date.now() - new Date(user.verify_code_sent_at).getTime() < 60000
+    ) {
+      return res.status(429).json({
+        error: "برای ارسال دوباره کد، یک دقیقه صبر کنید."
+      });
+    }
+
+    const code = makeCode();
+
+    await pool.query(
+      `UPDATE users
+       SET verify_token = $1,
+           verify_expires = NOW() + INTERVAL '10 minutes',
+           verify_code_sent_at = NOW()
+       WHERE id = $2`,
+      [hashValue(code), user.id]
+    );
+
+    try {
+      await sendEmail({
+        to: email,
+        subject: "کد جدید تأیید ALZAHRA ONLINE",
+        html: `
+          <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif">
+            <h2>کد تأیید جدید شما</h2>
+            <div style="font-size:32px;font-weight:bold;letter-spacing:8px">
+              ${code}
+            </div>
+            <p>این کد تا ۱۰ دقیقه اعتبار دارد.</p>
+          </div>`
+      });
+
+    } catch (mailError) {
+      console.error("Resend verification email failed:", mailError.message);
+
+      await pool.query(
+        `UPDATE users
+         SET verify_token = NULL,
+             verify_expires = NULL,
+             verify_code_sent_at = NULL
+         WHERE id = $1`,
+        [user.id]
+      );
+
+      return res.status(503).json({
+        error: "ارسال ایمیل انجام نشد. تنظیمات Resend را بررسی کنید."
+      });
+    }
+
+    return res.json({ message: "کد تأیید جدید ارسال شد." });
+
+  } catch (error) {
+    console.error("Resend code error:", error);
+    return res.status(500).json({ error: "خطا در ارسال دوباره کد." });
   }
 });
 
@@ -302,9 +367,7 @@ app.post("/api/login", async (req, res) => {
     const password = String(req.body.password || "");
 
     const result = await pool.query(
-      `SELECT id, email, password, verified
-       FROM users
-       WHERE email = $1`,
+      "SELECT id, email, password, verified FROM users WHERE email = $1",
       [email]
     );
 
@@ -318,7 +381,7 @@ app.post("/api/login", async (req, res) => {
 
     if (!user.verified) {
       return res.status(403).json({
-        error: "ابتدا ایمیل خود را تأیید کنید."
+        error: "ابتدا ایمیل خود را با کد ۶ رقمی تأیید کنید."
       });
     }
 
@@ -339,15 +402,12 @@ app.post("/api/login", async (req, res) => {
     return res.json({
       message: "ورود موفق",
       token,
-      user: {
-        id: user.id,
-        email: user.email
-      }
+      user: { id: user.id, email: user.email }
     });
 
   } catch (error) {
     console.error("Login error:", error);
-    return res.status(500).json({ error: "Login failed" });
+    return res.status(500).json({ error: "خطا در ورود." });
   }
 });
 
@@ -355,62 +415,59 @@ app.post("/api/login", async (req, res) => {
 app.post("/api/forgot-password", async (req, res) => {
   try {
     const email = String(req.body.email || "").trim().toLowerCase();
+
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ error: "ایمیل معتبر وارد کنید." });
+    }
+
     const token = makeToken();
 
     const result = await pool.query(
       `UPDATE users
        SET reset_token = $1,
            reset_expires = NOW() + INTERVAL '1 hour'
-       WHERE email = $2
-       AND verified = TRUE
+       WHERE email = $2 AND verified = TRUE
        RETURNING id`,
-      [hashToken(token), email]
+      [hashValue(token), email]
     );
 
     if (result.rowCount) {
       const link = `${API_URL}/api/reset-password?token=${token}`;
 
       try {
-        await transporter.sendMail({
-          from: process.env.GMAIL_USER,
+        await sendEmail({
           to: email,
           subject: "بازیابی رمز عبور ALZAHRA ONLINE",
           html: `
-            <div dir="rtl">
+            <div dir="rtl" style="font-family:Tahoma,Arial,sans-serif">
               <h2>بازیابی رمز عبور</h2>
               <p>برای تغییر رمز عبور روی لینک زیر بزنید:</p>
-              <a href="${link}">تغییر رمز عبور</a>
+              <p><a href="${link}">تغییر رمز عبور</a></p>
               <p>اعتبار لینک یک ساعت است.</p>
-            </div>
-          `
+            </div>`
         });
 
       } catch (mailError) {
-        console.error("Recovery email failed:", mailError);
+        console.error("Password recovery email failed:", mailError.message);
 
         await pool.query(
-          `UPDATE users
-           SET reset_token = NULL,
-               reset_expires = NULL
-           WHERE id = $1`,
+          "UPDATE users SET reset_token = NULL, reset_expires = NULL WHERE id = $1",
           [result.rows[0].id]
         );
 
         return res.status(503).json({
-          error: "ارسال ایمیل انجام نشد."
+          error: "ارسال ایمیل بازیابی انجام نشد."
         });
       }
     }
 
     return res.json({
-      message: "اگر ایمیل ثبت شده باشد، لینک بازیابی ارسال می‌شود."
+      message: "اگر ایمیل تأییدشده باشد، لینک بازیابی ارسال می‌شود."
     });
 
   } catch (error) {
     console.error("Forgot password error:", error);
-    return res.status(500).json({
-      error: "Password recovery failed"
-    });
+    return res.status(500).json({ error: "خطا در بازیابی رمز عبور." });
   }
 });
 
@@ -430,23 +487,13 @@ app.get("/api/reset-password", (req, res) => {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>تغییر رمز عبور</title>
     </head>
-    <body dir="rtl" style="font-family:sans-serif;padding:30px">
+    <body dir="rtl" style="font-family:Tahoma,sans-serif;padding:30px">
       <h2>تغییر رمز عبور</h2>
-
       <form method="POST" action="/api/reset-password">
         <input type="hidden" name="token" value="${token}">
-
-        <input
-          type="password"
-          name="password"
+        <input type="password" name="password"
           placeholder="رمز جدید، حداقل ۸ حرف"
-          required
-          minlength="8"
-          maxlength="128"
-        >
-
-        <br><br>
-
+          required minlength="8" maxlength="128">
         <button type="submit">ذخیره رمز جدید</button>
       </form>
     </body>
@@ -468,9 +515,7 @@ app.post(
       }
 
       if (password.length < 8 || password.length > 128) {
-        return res.status(400).send(
-          "رمز باید بین ۸ تا ۱۲۸ حرف باشد."
-        );
+        return res.status(400).send("رمز باید بین ۸ تا ۱۲۸ حرف باشد.");
       }
 
       const passwordHash = await bcrypt.hash(password, 12);
@@ -481,15 +526,13 @@ app.post(
              reset_token = NULL,
              reset_expires = NULL
          WHERE reset_token = $2
-         AND reset_expires > NOW()
+           AND reset_expires > NOW()
          RETURNING id`,
-        [passwordHash, hashToken(token)]
+        [passwordHash, hashValue(token)]
       );
 
       if (!result.rowCount) {
-        return res.status(400).send(
-          "لینک نامعتبر یا منقضی شده است."
-        );
+        return res.status(400).send("لینک نامعتبر یا منقضی شده است.");
       }
 
       return res.send(
@@ -507,9 +550,7 @@ app.post(
 app.get("/api/me", auth, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, email, verified, created_at
-       FROM users
-       WHERE id = $1`,
+      "SELECT id, email, verified, created_at FROM users WHERE id = $1",
       [req.user.id]
     );
 
@@ -529,9 +570,7 @@ app.get("/api/me", auth, async (req, res) => {
 app.get("/api/listings", async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT *
-       FROM listings
-       ORDER BY created_at DESC`
+      "SELECT * FROM listings ORDER BY created_at DESC"
     );
 
     return res.json(result.rows);
@@ -602,12 +641,10 @@ app.post("/api/listings", auth, async (req, res) => {
 
 // START SERVER
 async function start() {
-  if (!DATABASE_URL || !JWT_SECRET) {
-    throw new Error("DATABASE_URL and JWT_SECRET must be set");
-  }
-
-  if (!process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD) {
-    throw new Error("GMAIL_USER and GMAIL_APP_PASSWORD must be set");
+  if (!DATABASE_URL || !JWT_SECRET || !RESEND_API_KEY) {
+    throw new Error(
+      "DATABASE_URL, JWT_SECRET and RESEND_API_KEY must be set"
+    );
   }
 
   await setupDatabase();
