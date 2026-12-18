@@ -14,7 +14,7 @@ const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "")
   .toLowerCase();
 
 
-"
+
 const pool = new Pool({
   connectionString: DATABASE_URL,
   ssl: DATABASE_URL
