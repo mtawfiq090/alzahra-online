@@ -4,16 +4,44 @@ const jwt = require("jsonwebtoken");
 
 const app = express();
 
-app.use(express.json({ limit: "10mb" }));
-
 const PORT = process.env.PORT || 3000;
 const DATABASE_URL = process.env.DATABASE_URL;
 const JWT_SECRET = process.env.JWT_SECRET;
+
 const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "")
   .trim()
   .toLowerCase();
 
+// CORS CONFIGURATION
+const ALLOWED_ORIGINS = [
+  "https://alzahra-online.onrender.com"
+];
 
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.header("Access-Control-Allow-Origin", origin);
+  }
+
+  res.header("Vary", "Origin");
+  res.header(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
+  res.header(
+    "Access-Control-Allow-Methods",
+    "GET, POST, PATCH, DELETE, OPTIONS"
+  );
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
+
+app.use(express.json({ limit: "10mb" }));
 
 const pool = new Pool({
   connectionString: DATABASE_URL,
@@ -22,29 +50,32 @@ const pool = new Pool({
     : false
 });
 
+// AUTHENTICATION
 function auth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
+
     const token = header.startsWith("Bearer ")
       ? header.slice(7)
       : "";
 
     if (!token) {
       return res.status(401).json({
-        error: "Login required"
+        error: "ورود الزامی است"
       });
     }
 
     req.user = jwt.verify(token, JWT_SECRET);
     next();
 
-  } catch {
+  } catch (error) {
     return res.status(401).json({
-      error: "Invalid or expired login"
+      error: "توکن نامعتبر یا منقضی شده است"
     });
   }
 }
 
+// ADMIN ACCESS
 async function adminOnly(req, res, next) {
   try {
     if (!ADMIN_EMAIL) {
@@ -71,7 +102,8 @@ async function adminOnly(req, res, next) {
 
     if (
       String(user.email).toLowerCase() !== ADMIN_EMAIL ||
-      user.email.toLowerCase() !== String(req.user.email).toLowerCase() ||
+      user.email.toLowerCase() !==
+        String(req.user.email).toLowerCase() ||
       user.verified !== true
     ) {
       return res.status(403).json({
@@ -95,10 +127,12 @@ async function adminOnly(req, res, next) {
   }
 }
 
+// HOME
 app.get("/", (req, res) => {
   res.send("ALZAHRA ADMIN API is running");
 });
 
+// ADMIN ROUTES
 app.use("/api/admin", auth, adminOnly);
 
 // ADMIN PROFILE
@@ -129,6 +163,7 @@ app.get("/api/admin/stats", async (req, res) => {
 
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Could not load statistics."
     });
@@ -149,6 +184,7 @@ app.get("/api/admin/users", async (req, res) => {
 
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Could not load users."
     });
@@ -179,12 +215,14 @@ app.get("/api/admin/listings", async (req, res) => {
 
   } catch (error) {
     console.error(error);
+
     res.status(500).json({
       error: "Could not load listings."
     });
   }
 });
 
+// START SERVER
 async function start() {
   if (!DATABASE_URL || !JWT_SECRET || !ADMIN_EMAIL) {
     throw new Error(
