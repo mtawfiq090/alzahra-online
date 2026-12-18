@@ -124,11 +124,17 @@ async function request(base,path,options={},withToken=true){
 
  let response;
 
- try{
-  response=await fetch(base+path,{...options,headers});
- }catch(e){
-  throw Error("ارتباط شبکه برقرار نشد. اینترنت و آدرس سرور را بررسی کنید.");
- }
+try {
+  response = await fetch(base + path, {
+    ...options,
+    headers
+  });
+} catch (e) {
+  console.error("API CONNECTION ERROR:", e);
+  throw Error(
+    "خطای ارتباط با سرور: " + (e.message || "Network Error")
+  );
+} 
 
  let data={};
 
