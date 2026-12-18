@@ -194,7 +194,7 @@ async function signIn(){
   token="";
   localStorage.removeItem("alz_admin_token");
 
-  msg.textContent=e.message;
+ msg.textContent = "جزئیات خطا: " + (e.message || "خطای نامشخص"); 
  }
 }
 
