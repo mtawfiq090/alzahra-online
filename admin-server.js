@@ -14,7 +14,8 @@ const ADMIN_EMAIL = String(process.env.ADMIN_EMAIL || "")
 
 // CORS CONFIGURATION
 const ALLOWED_ORIGINS = [
-  "https://alzahra-online.onrender.com"
+  "https://alzahra-online.onrender.com",
+  "https://admin-alzahra-online.onrender.com"
 ];
 
 app.use((req, res, next) => {
