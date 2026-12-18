@@ -14,7 +14,10 @@ const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const API_URL = "https://alzahra-online-api.onrender.com";
 const RESEND_FROM = "ALZAHRA ONLINE <onboarding@resend.dev>";
 
-const ALLOWED_ORIGINS = ["https://alzahra-online.onrender.com"];
+const ALLOWED_ORIGINS = [
+  "https://alzahra-online.onrender.com",
+  "https://admin-alzahra-online.onrender.com"
+];
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
