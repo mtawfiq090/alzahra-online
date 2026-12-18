@@ -14,7 +14,7 @@ document.getElementById("adForm").addEventListener("submit", async (e) => {
   }
 
   if (file && !file.type.startsWith("image/")) {
-    message.textContent = "لطفاً یک عکس معتبر انتخاب کنید.";
+    message.textContent = "فایل انتخاب‌شده عکس معتبر نیست.";
     return;
   }
 
@@ -60,7 +60,8 @@ document.getElementById("adForm").addEventListener("submit", async (e) => {
     await loadListings();
 
   } catch (error) {
-    message.textContent = error.message || "ثبت آگهی ناموفق بود.";
+    message.textContent =
+      error.message || "ثبت آگهی ناموفق بود.";
   } finally {
     button.disabled = false;
   }
