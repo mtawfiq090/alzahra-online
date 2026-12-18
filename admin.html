@@ -131,10 +131,12 @@ try {
   });
 } catch (e) {
   console.error("API CONNECTION ERROR:", e);
+
   throw Error(
-    "خطای ارتباط با سرور: " + (e.message || "Network Error")
+    "ارتباط ناموفق با: " + base + path +
+    " | خطا: " + (e.message || "Network Error")
   );
-}  
+}
 
  let data={};
 
