@@ -1,6 +1,6 @@
 // CREATE LISTING - IMAGE OPTIONAL
 
-document.getElementById("adForm").addEventListener("submit", async e => {
+document.getElementById("adForm").addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const form = e.target;
@@ -40,7 +40,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       });
     }
 
-    const result = await apiRequest("/api/listings", {
+    await apiRequest("/api/listings", {
       method: "POST",
       body: JSON.stringify({
         title: document.getElementById("adTitle").value,
@@ -55,7 +55,6 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     });
 
     message.textContent = "آگهی با موفقیت ثبت شد.";
-
     form.reset();
 
     await loadListings();
