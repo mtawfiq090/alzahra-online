@@ -1,10 +1,358 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ALZAHRA ONLINE - Admin Panel</title>
+
+<style>
+:root {
+  --blue: #102f86;
+  --navy: #081b50;
+  --gold: #e9bd48;
+  --bg: #f3f5fb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: #172554;
+  font-family: Tahoma, Arial, sans-serif;
+}
+
+header {
+  background: linear-gradient(110deg, var(--navy), var(--blue));
+  color: white;
+  padding: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+button {
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 16px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: bold;
+}
+
+.gold {
+  background: var(--gold);
+  color: var(--navy);
+}
+
+.blue {
+  background: var(--blue);
+  color: white;
+}
+
+#login {
+  max-width: 420px;
+  margin: 70px auto;
+  background: white;
+  padding: 25px;
+  border-radius: 16px;
+  box-shadow: 0 5px 25px #0001;
+}
+
+input {
+  width: 100%;
+  padding: 13px;
+  margin: 9px 0 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: calc(100vh - 70px);
+}
+
+aside {
+  background: var(--navy);
+  padding: 15px;
+}
+
+aside button {
+  display: block;
+  width: 100%;
+  margin: 7px 0;
+  text-align: right;
+  background: transparent;
+  color: white;
+}
+
+aside button:hover {
+  background: var(--gold);
+  color: var(--navy);
+}
+
+main {
+  padding: 22px;
+  min-width: 0;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 15px;
+  margin: 20px 0;
+}
+
+.card {
+  background: white;
+  padding: 20px;
+  border-radius: 13px;
+  border-top: 4px solid var(--gold);
+  box-shadow: 0 4px 15px #0001;
+}
+
+.value {
+  font-size: 27px;
+  font-weight: bold;
+  margin-top: 12px;
+}
+
+.panel {
+  background: white;
+  padding: 18px;
+  margin-top: 18px;
+  border-radius: 13px;
+}
+
+.tablewrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 550px;
+}
+
+th, td {
+  padding: 12px;
+  text-align: right;
+  border-bottom: 1px solid #eee;
+  font-size: 13px;
+}
+
+th {
+  background: #edf1ff;
+  color: var(--blue);
+}
+
+.message {
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+@media(max-width:750px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  aside {
+    padding: 8px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  main {
+    padding: 12px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">ALZAHRA ONLINE</div>
+  <div>
+    <span id="who">Admin Panel</span>
+    <button class="gold hidden" id="logoutBtn" onclick="logout()">
+      Logout
+    </button>
+  </div>
+</header>
+
+<section id="login">
+  <h2>ورود مدیر</h2>
+
+  <label>Email</label>
+  <input id="email" type="email" placeholder="Admin Email">
+
+  <label>Password</label>
+  <input id="password" type="password" placeholder="Admin Password">
+
+  <button class="blue" style="width:100%" onclick="signIn()">
+    Login
+  </button>
+
+  <p id="message" class="message"></p>
+</section>
+
+<div id="admin" class="layout hidden">
+
+  <aside>
+    <button onclick="showPage('dashboard')">📊 داشبورد</button>
+    <button onclick="showPage('users')">👥 کاربران</button>
+    <button onclick="showPage('listings')">📢 آگهی‌ها</button>
+    <button onclick="loadDashboard()">🔄 بروزرسانی</button>
+  </aside>
+
+  <main>
+
+    <section id="dashboard">
+
+      <h2>داشبورد مدیریت</h2>
+
+      <div class="cards">
+
+        <div class="card">
+          <div>تعداد کاربران</div>
+          <div class="value" id="usersCount">0</div>
+        </div>
+
+        <div class="card">
+          <div>تعداد آگهی‌ها</div>
+          <div class="value" id="listingsCount">0</div>
+        </div>
+
+        <div class="card">
+          <div>آگهی‌های امروز</div>
+          <div class="value" id="todayCount">0</div>
+        </div>
+
+      </div>
+
+      <div class="panel">
+        <h3>مدیریت مرکزی ALZAHRA ONLINE</h3>
+        <p>به پنل مدیریت خوش آمدید.</p>
+      </div>
+
+    </section>
+
+    <section id="users" class="hidden">
+
+      <h2>مدیریت کاربران</h2>
+
+      <div class="panel">
+        <button class="blue" onclick="loadUsers()">Refresh Users</button>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Email</th>
+                <th>Status</th>
+                <th>Date</th>
+              </tr>
+            </thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <section id="listings" class="hidden">
+
+      <h2>مدیریت آگهی‌ها</h2>
+
+      <div class="panel">
+        <button class="blue" onclick="loadListings()">Refresh Listings</button>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Country</th>
+                <th>City</th>
+                <th>Email</th>
+              </tr>
+            </thead>
+            <tbody id="listingsTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </section>
+
+    <p id="errorMessage" class="message"></p>
+
+  </main>
+
+</div>
+
+<script>
+
+const ADMIN_API = "https://alzahra-admin-api.onrender.com";
+
+let token = localStorage.getItem("alz_admin_token") || "";
+
+async function request(path, options = {}) {
+
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {})
+  };
+
+  if (token) {
+    headers.Authorization = "Bearer " + token;
+  }
+
+  const response = await fetch(ADMIN_API + path, {
+    ...options,
+    headers
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || "Request failed");
+  }
+
+  return data;
+}
+
 async function signIn() {
+
   const msg = document.getElementById("message");
 
-  const email = document.getElementById("email").value.trim().toLowerCase();
+  const email = document.getElementById("email")
+    .value.trim().toLowerCase();
+
   const password = document.getElementById("password").value;
 
-  msg.textContent = "در حال ورود مدیر...";
+  msg.textContent = "در حال ورود...";
 
   if (!email || !password) {
     msg.textContent = "ایمیل و رمز عبور را وارد کنید.";
@@ -12,30 +360,203 @@ async function signIn() {
   }
 
   try {
-    const login = await request(
-      ADMIN_API,
-      "/api/admin/login",
-      {
-        method: "POST",
-        body: JSON.stringify({ email, password })
-      },
-      false
-    );
+
+    const login = await request("/api/admin/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password })
+    });
 
     if (!login.token) {
-      throw Error("توکن ورود مدیر دریافت نشد.");
+      throw new Error("Login token not received");
     }
 
     token = login.token;
+
     localStorage.setItem("alz_admin_token", token);
 
     await verifyAdmin();
 
     msg.textContent = "";
 
-  } catch (e) {
+  } catch (error) {
+
     token = "";
+
     localStorage.removeItem("alz_admin_token");
-    msg.textContent = "خطا: " + e.message;
+
+    msg.textContent = "خطا: " + error.message;
   }
 }
+
+async function verifyAdmin() {
+
+  await request("/api/admin/me");
+
+  document.getElementById("login").classList.add("hidden");
+
+  document.getElementById("admin").classList.remove("hidden");
+
+  document.getElementById("logoutBtn").classList.remove("hidden");
+
+  document.getElementById("who").textContent = "Administrator";
+
+  await loadDashboard();
+}
+
+async function loadDashboard() {
+
+  try {
+
+    const data = await request("/api/admin/stats");
+
+    document.getElementById("usersCount").textContent =
+      data.users ?? 0;
+
+    document.getElementById("listingsCount").textContent =
+      data.listings ?? 0;
+
+    document.getElementById("todayCount").textContent =
+      data.todayListings ?? 0;
+
+  } catch (error) {
+
+    showError(error.message);
+  }
+}
+
+async function loadUsers() {
+
+  try {
+
+    const users = await request("/api/admin/users");
+
+    const table = document.getElementById("usersTable");
+
+    table.innerHTML = "";
+
+    users.forEach(user => {
+
+      const row = document.createElement("tr");
+
+      addCell(row, user.id);
+      addCell(row, user.email);
+      addCell(row, user.verified ? "Verified" : "Not Verified");
+      addCell(row, formatDate(user.created_at));
+
+      table.appendChild(row);
+    });
+
+  } catch (error) {
+
+    showError(error.message);
+  }
+}
+
+async function loadListings() {
+
+  try {
+
+    const listings = await request("/api/admin/listings");
+
+    const table = document.getElementById("listingsTable");
+
+    table.innerHTML = "";
+
+    listings.forEach(item => {
+
+      const row = document.createElement("tr");
+
+      addCell(row, item.id);
+      addCell(row, item.title);
+      addCell(row, item.category);
+      addCell(row, item.price + " " + (item.currency || ""));
+      addCell(row, item.country);
+      addCell(row, item.city);
+      addCell(row, item.email);
+
+      table.appendChild(row);
+    });
+
+  } catch (error) {
+
+    showError(error.message);
+  }
+}
+
+function addCell(row, value) {
+
+  const cell = document.createElement("td");
+
+  cell.textContent = value ?? "-";
+
+  row.appendChild(cell);
+}
+
+function formatDate(value) {
+
+  if (!value) return "-";
+
+  return new Date(value).toLocaleDateString();
+}
+
+function showPage(pageName) {
+
+  const pages = ["dashboard", "users", "listings"];
+
+  pages.forEach(name => {
+
+    document.getElementById(name)
+      .classList.toggle("hidden", name !== pageName);
+
+  });
+
+  if (pageName === "users") {
+    loadUsers();
+  }
+
+  if (pageName === "listings") {
+    loadListings();
+  }
+
+  if (pageName === "dashboard") {
+    loadDashboard();
+  }
+}
+
+function showError(message) {
+
+  document.getElementById("errorMessage").textContent =
+    "Error: " + message;
+}
+
+function logout() {
+
+  token = "";
+
+  localStorage.removeItem("alz_admin_token");
+
+  location.reload();
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+
+  if (token) {
+
+    try {
+
+      await verifyAdmin();
+
+    } catch (error) {
+
+      token = "";
+
+      localStorage.removeItem("alz_admin_token");
+    }
+  }
+
+});
+
+</script>
+
+</body>
+</html>
