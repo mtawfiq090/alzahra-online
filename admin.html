@@ -320,17 +320,22 @@ let token = localStorage.getItem("alz_admin_token") || "";
 
 async function request(path, options = {}) {
 
+  const { skipAuth = false, ...fetchOptions } = options;
+
   const headers = {
-    "Content-Type": "application/json",
-    ...(options.headers || {})
+    ...(fetchOptions.headers || {})
   };
 
-  if (token) {
+  if (fetchOptions.body) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (token && !skipAuth) {
     headers.Authorization = "Bearer " + token;
   }
 
   const response = await fetch(ADMIN_API + path, {
-    ...options,
+    ...fetchOptions,
     headers
   });
 
@@ -361,10 +366,11 @@ async function signIn() {
 
   try {
 
-    const login = await request("/api/admin/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password })
-    });
+   const login = await request("/api/admin/login", {
+  method: "POST",
+  skipAuth: true,
+  body: JSON.stringify({ email, password })
+}); 
 
     if (!login.token) {
       throw new Error("Login token not received");
