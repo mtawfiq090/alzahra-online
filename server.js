@@ -787,6 +787,145 @@ app.post("/api/wallet/requests", auth, async (req, res) => {
     });
   }
 });
+// WALLET: TRANSFER BETWEEN USERS
+app.post("/api/wallet/transfer", auth, async (req, res) => {
+  const client = await pool.connect();
+
+  try {
+    const senderId = Number(req.user.id);
+    const receiverEmail = String(req.body.receiverEmail || "")
+      .trim()
+      .toLowerCase();
+
+    const currency = String(req.body.currency || "");
+    const amount = String(req.body.amount || "").trim();
+
+    if (!isValidEmail(receiverEmail)) {
+      return res.status(400).json({
+        error: "ایمیل گیرنده معتبر نیست."
+      });
+    }
+
+    if (!["IRT", "AFN", "EUR", "USD"].includes(currency)) {
+      return res.status(400).json({
+        error: "واحد پول معتبر نیست."
+      });
+    }
+
+    if (!/^\d+(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
+      return res.status(400).json({
+        error: "مبلغ انتقال معتبر نیست."
+      });
+    }
+
+    await client.query("BEGIN");
+
+    const receiverResult = await client.query(
+      `SELECT id, email
+       FROM users
+       WHERE email = $1 AND verified = TRUE`,
+      [receiverEmail]
+    );
+
+    if (!receiverResult.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({
+        error: "حساب تأییدشده گیرنده پیدا نشد."
+      });
+    }
+
+    const receiverId = Number(receiverResult.rows[0].id);
+
+    if (senderId === receiverId) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        error: "نمی‌توانید به خودتان پول انتقال دهید."
+      });
+    }
+
+    await client.query(
+      `INSERT INTO wallet_accounts (user_id, currency)
+       VALUES ($1, $3), ($2, $3)
+       ON CONFLICT (user_id, currency) DO NOTHING`,
+      [senderId, receiverId, currency]
+    );
+
+    const accounts = await client.query(
+      `SELECT user_id, balance
+       FROM wallet_accounts
+       WHERE currency = $1
+         AND user_id IN ($2, $3)
+       ORDER BY user_id
+       FOR UPDATE`,
+      [currency, senderId, receiverId]
+    );
+
+    if (accounts.rowCount !== 2) {
+      throw new Error("Wallet accounts not found");
+    }
+
+    const senderAccount = accounts.rows.find(
+      row => Number(row.user_id) === senderId
+    );
+
+    if (!senderAccount ||
+        Number(senderAccount.balance) < Number(amount)) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        error: "موجودی کیف پول کافی نیست."
+      });
+    }
+
+    await client.query(
+      `UPDATE wallet_accounts
+       SET balance = balance - $1,
+           updated_at = NOW()
+       WHERE user_id = $2 AND currency = $3`,
+      [amount, senderId, currency]
+    );
+
+    await client.query(
+      `UPDATE wallet_accounts
+       SET balance = balance + $1,
+           updated_at = NOW()
+       WHERE user_id = $2 AND currency = $3`,
+      [amount, receiverId, currency]
+    );
+
+    await client.query(
+      `INSERT INTO wallet_transactions
+       (user_id, related_user_id, type, amount, currency, description)
+       VALUES
+       ($1, $2, 'transfer_out', $3, $4, $5),
+       ($2, $1, 'transfer_in', $3, $4, $6)`,
+      [
+        senderId,
+        receiverId,
+        amount,
+        currency,
+        "انتقال وجه به " + receiverEmail,
+        "دریافت وجه از " + req.user.email
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return res.json({
+      message: "انتقال وجه با موفقیت انجام شد."
+    });
+
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Wallet transfer error:", error);
+
+    return res.status(500).json({
+      error: "انتقال وجه انجام نشد."
+    });
+
+  } finally {
+    client.release();
+  }
+});
 // START SERVER
 async function start() {
   if (!DATABASE_URL || !JWT_SECRET || !RESEND_API_KEY) {
