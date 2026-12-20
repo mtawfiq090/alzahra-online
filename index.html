@@ -73,6 +73,7 @@ footer{margin-top:45px;background:#302047;color:white;text-align:center;padding:
 <input id="search" placeholder="دنبال چه چیزی می‌گردید؟">
 <button type="button" onclick="searchAds()">جستجو</button>
 </div>
+<button class="secondary" type="button" onclick="document.getElementById('notifications').scrollIntoView({behavior:'smooth'})">🔔 اعلان‌ها</button>
 <button class="login" id="loginButton" onclick="openModal()">ورود / ثبت‌نام</button>
 <div class="userbar" id="userbar">
 <span id="userEmail"></span>
@@ -86,6 +87,9 @@ footer{margin-top:45px;background:#302047;color:white;text-align:center;padding:
 <a href="#categories">دسته‌بندی‌ها</a>
 <a href="#ads">آخرین آگهی‌ها</a>
 <a href="#new-ad">ثبت آگهی</a>
+<a href="#wallet">کیف پول</a>
+<a href="#notifications">اعلان‌ها</a>
+<a href="#account-settings">تنظیمات</a>
 <a href="#contact">تماس با ما</a>
 </nav>
 
@@ -155,7 +159,7 @@ footer{margin-top:45px;background:#302047;color:white;text-align:center;padding:
 </div>
 <div class="field">
 <label>کشور</label>
-<input id="adCountry" placeholder="ایران یا افغانستان">
+<input id="adCountry" placeholder="نام کشور">
 </div>
 <div class="field">
 <label>شهر</label>
@@ -166,25 +170,137 @@ footer{margin-top:45px;background:#302047;color:white;text-align:center;padding:
 <input id="adImage" type="file" accept="image/*">
 </div>
 </div>
-
 <div class="field" style="margin-top:14px">
 <label>توضیحات</label>
 <textarea id="adDescription"></textarea>
 </div>
-
 <button class="primary" type="submit">ثبت آگهی</button>
 <span class="msg" id="adMessage" role="status"></span>
 </form>
 </div>
 </section>
 
+<section class="container" id="wallet">
+<h2 class="title">💰 کیف پول من</h2>
+<div class="panel">
+<div class="grid">
+<div>
+<strong>موجودی کیف پول</strong>
+<p class="note">پس از راه‌اندازی امن سیستم مالی نمایش داده می‌شود.</p>
+</div>
+<div>
+<strong>شناسه کیف پول</strong>
+<p class="note">پس از اتصال حساب کاربری ایجاد می‌شود.</p>
+</div>
+<div>
+<strong>واحد پول</strong>
+<select id="walletCurrency">
+<option>تومان</option>
+<option>افغانی</option>
+<option>یورو</option>
+</select>
+</div>
+</div>
+<div class="grid" style="margin-top:16px">
+<button class="primary" type="button" onclick="walletInfo()">درخواست شارژ</button>
+<button class="secondary" type="button" onclick="walletInfo()">درخواست برداشت</button>
+<button class="secondary" type="button" onclick="walletInfo()">انتقال وجه</button>
+<button class="secondary" type="button" onclick="walletInfo()">تاریخچه تراکنش‌ها</button>
+</div>
+<p class="note" id="walletMessage">
+برای حفظ امنیت، عملیات مالی تا اتصال درگاه پرداخت و API امن فعال نیست؛ هیچ موجودی یا تراکنش آزمایشی نمایش داده نمی‌شود.
+</p>
+</div>
+</section>
+
+<section class="container" id="notifications">
+<h2 class="title">🔔 اعلان‌ها</h2>
+<div class="panel">
+<p>اعلان‌های حساب، وضعیت آگهی‌ها، پیام‌های پشتیبانی و اطلاعیه‌های سایت در این بخش نمایش داده خواهند شد.</p>
+<div class="empty">فعلاً اعلان جدیدی برای نمایش وجود ندارد. نمایش اعلان‌های واقعی پس از اتصال API اعلان‌ها فعال می‌شود.</div>
+</div>
+</section>
+
+<section class="container" id="account-settings">
+<h2 class="title">⚙️ تنظیمات حساب</h2>
+<div class="panel">
+<div class="grid">
+<div class="field">
+<label for="siteLanguage">زبان نمایش</label>
+<select id="siteLanguage" onchange="saveSiteLanguage()">
+<option value="fa">فارسی</option>
+<option value="prs">دری</option>
+<option value="ps">پشتو</option>
+<option value="en">English</option>
+</select>
+</div>
+<div class="field">
+<label>حساب کاربری</label>
+<button class="secondary" type="button" onclick="openModal()">ورود / مدیریت حساب</button>
+</div>
+</div>
+<p class="note" id="settingsMessage">انتخاب زبان در همین مرورگر ذخیره می‌شود. تغییر رمز و مشخصات از مسیرهای امن حساب انجام خواهد شد.</p>
+</div>
+</section>
+
+<section class="container" id="support">
+<h2 class="title">🎧 پشتیبانی</h2>
+<div class="panel">
+<p>برای پیگیری مشکل یا پرسش خود با پشتیبانی تماس بگیرید.</p>
+<p class="note">فرم ثبت تیکت پس از آماده‌شدن API پشتیبانی فعال می‌شود.</p>
+</div>
+</section>
+
+<section class="container" id="about">
+<h2 class="title">ℹ️ درباره ما</h2>
+<div class="panel">
+<p>ALZAHRA ONLINE بستری برای معرفی کالاها و خدمات، انتشار آگهی و ارتباط آسان میان کاربران در سراسر جهان است.</p>
+</div>
+</section>
+
+<section class="container" id="rules">
+<h2 class="title">📋 قوانین و مقررات</h2>
+<div class="panel">
+<ul>
+<li>اطلاعات آگهی باید دقیق و درست باشد.</li>
+<li>انتشار کالاها و خدمات غیرقانونی یا محتوای فریبنده ممنوع است.</li>
+<li>کاربران باید به حقوق و حریم خصوصی دیگران احترام بگذارند.</li>
+<li>پیش از معامله، مشخصات کالا و شرایط پرداخت را بررسی کنید.</li>
+</ul>
+</div>
+</section>
+
+<section class="container" id="privacy">
+<h2 class="title">🛡️ حریم خصوصی</h2>
+<div class="panel">
+<p>اطلاعات حساب برای ارائه خدمات سایت استفاده می‌شود. رمز عبور نباید در اختیار دیگران قرار گیرد. جزئیات کامل نگهداری و پردازش داده‌ها باید مطابق عملکرد واقعی سرویس‌ها تکمیل شود.</p>
+</div>
+</section>
+
+<section class="container" id="social">
+<h2 class="title">🌐 شبکه‌های اجتماعی</h2>
+<div class="panel">
+<p>صفحات رسمی و راه‌های ارتباطی:</p>
+<div class="grid">
+<a class="secondary" href="#" aria-label="WhatsApp">واتساپ — لینک بعداً اضافه می‌شود</a>
+<a class="secondary" href="#" aria-label="Instagram">اینستاگرام — لینک بعداً اضافه می‌شود</a>
+<a class="secondary" href="#" aria-label="Telegram">تلگرام — لینک بعداً اضافه می‌شود</a>
+<a class="secondary" href="#" aria-label="YouTube">یوتیوب — لینک بعداً اضافه می‌شود</a>
+</div>
+<p class="note">لینک‌های واقعی هنوز دریافت نشده‌اند؛ دکمه‌ها فعلاً به صفحه خارجی وصل نیستند.</p>
+</div>
+</section>
+
 <footer id="contact">
 <h2>ALZAHRA ONLINE</h2>
 دنیایی برای خرید، فروش و خدمات<br>
-ارتباط با ما | قوانین و مقررات | درباره ما<br>
+<a href="#support" style="color:white">پشتیبانی</a> |
+<a href="#rules" style="color:white">قوانین و مقررات</a> |
+<a href="#privacy" style="color:white">حریم خصوصی</a> |
+<a href="#about" style="color:white">درباره ما</a> |
+<a href="#social" style="color:white">شبکه‌های اجتماعی</a><br>
 © تمامی حقوق محفوظ است.
 </footer>
-
 <div class="backdrop" id="authModal" onclick="if(event.target===this)closeModal()">
 <div class="modal">
 <button class="close" onclick="closeModal()">×</button>
@@ -226,414 +342,321 @@ let token=localStorage.getItem("alzahra_token")||"";
 let authMode="login";
 let pendingEmail="";
 
-/* API helper */
 async function apiRequest(path,options={}){
-  const headers={...(options.headers||{})};
-
-  if(options.body!==undefined&&options.body!==null){
-    headers["Content-Type"]="application/json";
-  }
-
-  if(token&&path!=="/api/listings"){
-    headers.Authorization="Bearer "+token;
-  }
-
-  let response;
-
-  try{
-    response=await fetch(API_URL+path,{
-      ...options,
-      headers
-    });
-  }catch(error){
-    const networkError=new Error("ارتباط با سرور برقرار نشد. اتصال اینترنت یا تنظیمات ارتباط سرور را بررسی کنید.");
-    networkError.isNetworkError=true;
-    throw networkError;
-  }
-
-  const data=await response.json().catch(()=>({}));
-
-  if(!response.ok){
-    const requestError=new Error(data.error||data.message||"خطا در ارتباط با سرور");
-    requestError.status=response.status;
-    throw requestError;
-  }
-
-  return data;
+const headers={"Content-Type":"application/json",...(options.headers||{})};
+if(token)headers.Authorization="Bearer "+token;
+const r=await fetch(API_URL+path,{...options,headers});
+const d=await r.json().catch(()=>({}));
+if(!r.ok)throw new Error(d.error||d.message||"خطا در ارتباط با سرور");
+return d;
 }
 
 function openModal(){
-  document.getElementById("authModal").style.display="flex";
+document.getElementById("authModal").style.display="flex";
 }
 
 function closeModal(){
-  document.getElementById("authModal").style.display="none";
+document.getElementById("authModal").style.display="none";
 }
 
 function toggleAuthMode(){
-  authMode=authMode==="login"?"register":"login";
-
-  document.getElementById("authTitle").textContent=
-    authMode==="login"?"ورود به حساب":"ساخت حساب جدید";
-
-  document.getElementById("authSubmit").textContent=
-    authMode==="login"?"ورود":"ثبت‌نام و دریافت کد";
-
-  document.getElementById("switchMode").textContent=
-    authMode==="login"?"حساب ندارید؟ ثبت‌نام کنید":"قبلاً حساب ساخته‌اید؟ وارد شوید";
-
-  document.getElementById("authMessage").textContent="";
+authMode=authMode==="login"?"register":"login";
+document.getElementById("authTitle").textContent=authMode==="login"?"ورود به حساب":"ساخت حساب جدید";
+document.getElementById("authSubmit").textContent=authMode==="login"?"ورود":"ثبت‌نام و دریافت کد";
+document.getElementById("switchMode").textContent=authMode==="login"?"حساب ندارید؟ ثبت‌نام کنید":"قبلاً حساب ساخته‌اید؟ وارد شوید";
+document.getElementById("authMessage").textContent="";
 }
 
 function backToAuth(){
-  document.getElementById("verifySection").classList.add("hidden");
-  document.getElementById("authSection").classList.remove("hidden");
+document.getElementById("verifySection").classList.add("hidden");
+document.getElementById("authSection").classList.remove("hidden");
 }
 
-/* Login and registration */
 document.getElementById("authForm").addEventListener("submit",async e=>{
-  e.preventDefault();
+e.preventDefault();
 
-  const email=document.getElementById("email").value.trim().toLowerCase();
-  const password=document.getElementById("password").value;
-  const message=document.getElementById("authMessage");
-  const button=document.getElementById("authSubmit");
+const email=document.getElementById("email").value.trim().toLowerCase();
+const password=document.getElementById("password").value;
+const m=document.getElementById("authMessage");
+const b=document.getElementById("authSubmit");
 
-  button.disabled=true;
-  message.textContent="لطفاً صبر کنید...";
+b.disabled=true;
+m.textContent="لطفاً صبر کنید...";
 
-  try{
-    if(authMode==="register"){
-      const data=await apiRequest("/api/register",{
-        method:"POST",
-        body:JSON.stringify({email,password})
-      });
-
-      pendingEmail=email;
-
-      document.getElementById("authSection").classList.add("hidden");
-      document.getElementById("verifySection").classList.remove("hidden");
-      document.getElementById("verifyMessage").textContent=
-        data.message||"کد تأیید ارسال شد.";
-
-    }else{
-      const data=await apiRequest("/api/login",{
-        method:"POST",
-        body:JSON.stringify({email,password})
-      });
-
-      if(!data.token){
-        throw new Error("ورود انجام نشد؛ سرور توکن ورود ارسال نکرد.");
-      }
-
-      token=data.token;
-      localStorage.setItem("alzahra_token",token);
-
-      await updateUser();
-      closeModal();
-      await loadListings();
-    }
-
-  }catch(error){
-    message.textContent=error.message||"عملیات ناموفق بود.";
-  }finally{
-    button.disabled=false;
-  }
+try{
+if(authMode==="register"){
+const d=await apiRequest("/api/register",{
+method:"POST",
+body:JSON.stringify({email,password})
 });
 
-/* Email verification */
+pendingEmail=email;
+document.getElementById("authSection").classList.add("hidden");
+document.getElementById("verifySection").classList.remove("hidden");
+document.getElementById("verifyMessage").textContent=d.message||"کد تأیید ارسال شد.";
+
+}else{
+const d=await apiRequest("/api/login",{
+method:"POST",
+body:JSON.stringify({email,password})
+});
+
+token=d.token;
+localStorage.setItem("alzahra_token",token);
+closeModal();
+await updateUser();
+await loadListings();
+}
+}catch(err){
+m.textContent=err.message;
+}finally{
+b.disabled=false;
+}
+});
+
 document.getElementById("verifyForm").addEventListener("submit",async e=>{
-  e.preventDefault();
+e.preventDefault();
+const m=document.getElementById("verifyMessage");
 
-  const message=document.getElementById("verifyMessage");
-
-  try{
-    const data=await apiRequest("/api/verify-code",{
-      method:"POST",
-      body:JSON.stringify({
-        email:pendingEmail,
-        code:document.getElementById("verifyCode").value.trim()
-      })
-    });
-
-    message.textContent=data.message||"ایمیل تأیید شد. اکنون وارد شوید.";
-
-    setTimeout(()=>{
-      backToAuth();
-      authMode="login";
-
-      document.getElementById("email").value=pendingEmail;
-      document.getElementById("authTitle").textContent="ورود به حساب";
-      document.getElementById("authSubmit").textContent="ورود";
-      document.getElementById("switchMode").textContent="حساب ندارید؟ ثبت‌نام کنید";
-    },800);
-
-  }catch(error){
-    message.textContent=error.message;
-  }
+try{
+const d=await apiRequest("/api/verify-code",{
+method:"POST",
+body:JSON.stringify({
+email:pendingEmail,
+code:document.getElementById("verifyCode").value.trim()
+})
 });
 
-/* Resend verification code */
+m.textContent=d.message||"ایمیل تأیید شد. اکنون وارد شوید.";
+
+setTimeout(()=>{
+backToAuth();
+authMode="login";
+document.getElementById("email").value=pendingEmail;
+document.getElementById("authTitle").textContent="ورود به حساب";
+document.getElementById("authSubmit").textContent="ورود";
+},800);
+
+}catch(err){
+m.textContent=err.message;
+}
+});
+
 async function resendCode(){
-  const message=document.getElementById("verifyMessage");
-
-  try{
-    const data=await apiRequest("/api/resend-code",{
-      method:"POST",
-      body:JSON.stringify({email:pendingEmail})
-    });
-
-    message.textContent=data.message||"کد تازه ارسال شد";
-  }catch(error){
-    message.textContent=error.message;
-  }
+const m=document.getElementById("verifyMessage");
+try{
+const d=await apiRequest("/api/resend-code",{
+method:"POST",
+body:JSON.stringify({email:pendingEmail})
+});
+m.textContent=d.message||"کد تازه ارسال شد";
+}catch(err){
+m.textContent=err.message;
+}
 }
 
-/* Forgot password */
 async function forgotPassword(){
-  const email=document.getElementById("email").value.trim().toLowerCase();
-  const message=document.getElementById("authMessage");
+const email=document.getElementById("email").value.trim().toLowerCase();
+const m=document.getElementById("authMessage");
 
-  if(!email){
-    message.textContent="ابتدا ایمیل خود را وارد کنید.";
-    return;
-  }
-
-  try{
-    const data=await apiRequest("/api/forgot-password",{
-      method:"POST",
-      body:JSON.stringify({email})
-    });
-
-    message.textContent=data.message||"در صورت تأیید حساب، لینک بازیابی ارسال می‌شود.";
-  }catch(error){
-    message.textContent=error.message;
-  }
+if(!email){
+m.textContent="ابتدا ایمیل خود را وارد کنید.";
+return;
 }
 
-/* Restore login session */
+try{
+const d=await apiRequest("/api/forgot-password",{
+method:"POST",
+body:JSON.stringify({email})
+});
+m.textContent=d.message||"در صورت تأیید حساب، لینک بازیابی ارسال می‌شود.";
+}catch(err){
+m.textContent=err.message;
+}
+}
+
 async function updateUser(){
-  const loginButton=document.getElementById("loginButton");
-  const userbar=document.getElementById("userbar");
-  const userEmail=document.getElementById("userEmail");
-
-  if(!token){
-    loginButton.classList.remove("hidden");
-    userbar.style.display="none";
-    return false;
-  }
-
-  try{
-    const data=await apiRequest("/api/me");
-
-    if(!data.user||!data.user.email){
-      throw new Error("اطلاعات حساب از سرور دریافت نشد.");
-    }
-
-    userEmail.textContent=data.user.email;
-    loginButton.classList.add("hidden");
-    userbar.style.display="flex";
-
-    return true;
-
-  }catch(error){
-
-    /* Only remove token when server explicitly rejects it. */
-    if(error.status===401||error.status===403){
-      token="";
-      localStorage.removeItem("alzahra_token");
-
-      loginButton.classList.remove("hidden");
-      userbar.style.display="none";
-
-      return false;
-    }
-
-    /* Keep token during temporary network or CORS errors. */
-    userEmail.textContent="حساب کاربری";
-    loginButton.classList.add("hidden");
-    userbar.style.display="flex";
-
-    console.error("Could not verify session:",error);
-
-    return true;
-  }
+if(!token){
+document.getElementById("loginButton").classList.remove("hidden");
+document.getElementById("userbar").style.display="none";
+return;
 }
 
-/* Logout */
+try{
+const d=await apiRequest("/api/me");
+document.getElementById("userEmail").textContent=d.user.email;
+document.getElementById("loginButton").classList.add("hidden");
+document.getElementById("userbar").style.display="flex";
+}catch(e){
+token="";
+localStorage.removeItem("alzahra_token");
+document.getElementById("loginButton").classList.remove("hidden");
+document.getElementById("userbar").style.display="none";
+}
+}
+
 function logout(){
-  token="";
-  localStorage.removeItem("alzahra_token");
-
-  document.getElementById("loginButton").classList.remove("hidden");
-  document.getElementById("userbar").style.display="none";
-  document.getElementById("adMessage").textContent="از حساب خارج شدید.";
+token="";
+localStorage.removeItem("alzahra_token");
+updateUser();
+document.getElementById("adMessage").textContent="از حساب خارج شدید.";
 }
 
-/* Price formatting */
-function priceText(price,currency){
-  if(price===null||price===undefined||price===""){
-    return "قیمت توافقی";
-  }
-
-  return Number(price).toLocaleString("fa-IR")+" "+
-    ({IRR:"تومان / ریال",AFN:"افغانی",EUR:"یورو"}[currency]||currency||"");
+function priceText(p,c){
+if(p===null||p===undefined||p==="")return"قیمت توافقی";
+return Number(p).toLocaleString("fa-IR")+" "+({IRR:"تومان / ریال",AFN:"افغانی",EUR:"یورو"}[c]||c||"");
 }
 
-/* Display listings */
 function renderListings(items){
-  const list=document.getElementById("adList");
-  list.innerHTML="";
+const list=document.getElementById("adList");
+list.innerHTML="";
 
-  if(!Array.isArray(items)||!items.length){
-    list.innerHTML='<div class="empty">هنوز آگهی‌ای ثبت نشده است.</div>';
-    return;
-  }
-
-  items.forEach(item=>{
-    const card=document.createElement("article");
-    card.className="card";
-    card.dataset.category=item.category||"";
-
-    if(item.image_url){
-      const img=document.createElement("img");
-      img.src=item.image_url;
-      img.alt=item.title||"تصویر آگهی";
-      img.loading="lazy";
-      card.appendChild(img);
-    }
-
-    const heading=document.createElement("h3");
-    heading.textContent=item.title||"بدون عنوان";
-
-    const price=document.createElement("div");
-    price.className="price";
-    price.textContent=priceText(item.price,item.currency);
-
-    const location=document.createElement("div");
-    location.className="location";
-    location.textContent=
-      [item.city,item.country].filter(Boolean).join("، ")||"موقعیت ثبت نشده";
-
-    const description=document.createElement("div");
-    description.className="description";
-    description.textContent=item.description||"";
-
-    card.append(heading,price,location,description);
-    list.appendChild(card);
-  });
+if(!Array.isArray(items)||!items.length){
+list.innerHTML='<div class="empty">هنوز آگهی‌ای ثبت نشده است.</div>';
+return;
 }
 
-/* Load listings */
+items.forEach(x=>{
+const card=document.createElement("article");
+card.className="card";
+card.dataset.category=x.category||"";
+
+if(x.image_url){
+const img=document.createElement("img");
+img.src=x.image_url;
+img.alt=x.title||"تصویر آگهی";
+img.loading="lazy";
+card.appendChild(img);
+}
+
+const h=document.createElement("h3");
+h.textContent=x.title||"بدون عنوان";
+
+const p=document.createElement("div");
+p.className="price";
+p.textContent=priceText(x.price,x.currency);
+
+const loc=document.createElement("div");
+loc.className="location";
+loc.textContent=[x.city,x.country].filter(Boolean).join("، ")||"موقعیت ثبت نشده";
+
+const desc=document.createElement("div");
+desc.className="description";
+desc.textContent=x.description||"";
+
+card.append(h,p,loc,desc);
+list.appendChild(card);
+});
+}
+
 async function loadListings(){
-  const list=document.getElementById("adList");
-
-  try{
-    renderListings(await apiRequest("/api/listings"));
-  }catch(error){
-    list.innerHTML=
-      '<div class="empty">دریافت آگهی‌ها ناموفق بود. لطفاً بعداً دوباره تلاش کنید.</div>';
-
-    console.error("Loading listings failed:",error);
-  }
+const list=document.getElementById("adList");
+try{
+renderListings(await apiRequest("/api/listings"));
+}catch(e){
+list.innerHTML='<div class="empty">دریافت آگهی‌ها ناموفق بود. لطفاً بعداً دوباره تلاش کنید.</div>';
+console.error(e);
+}
 }
 
-/* Filter listings */
-function filterAds(category){
-  document.querySelectorAll("#adList .card").forEach(card=>{
-    card.style.display=
-      card.dataset.category===category?"block":"none";
-  });
+function filterAds(cat){
+document.querySelectorAll("#adList .card").forEach(c=>{
+c.style.display=c.dataset.category===cat?"block":"none";
+});
 }
 
-/* Search listings */
 function searchAds(){
-  const query=document.getElementById("search").value.trim().toLocaleLowerCase("fa");
-
-  document.querySelectorAll("#adList .card").forEach(card=>{
-    card.style.display=
-      card.innerText.toLocaleLowerCase("fa").includes(query)?"block":"none";
-  });
+const q=document.getElementById("search").value.trim().toLocaleLowerCase("fa");
+document.querySelectorAll("#adList .card").forEach(c=>{
+c.style.display=c.innerText.toLocaleLowerCase("fa").includes(q)?"block":"none";
+});
 }
 
-document.getElementById("search").addEventListener("keydown",event=>{
-  if(event.key==="Enter"){
-    searchAds();
-  }
+document.getElementById("search").addEventListener("keydown",e=>{
+if(e.key==="Enter")searchAds();
 });
 
-/* Submit new listing */
-document.getElementById("adForm").addEventListener("submit",async event=>{
-  event.preventDefault();
+document.getElementById("adForm").addEventListener("submit",async e=>{
+e.preventDefault();
 
-  const form=event.target;
-  const message=document.getElementById("adMessage");
-  const button=form.querySelector('button[type="submit"]');
-  const file=document.getElementById("adImage").files[0];
+const f=e.target;
+const m=document.getElementById("adMessage");
+const b=f.querySelector('button[type="submit"]');
+const file=document.getElementById("adImage").files[0];
 
-  if(!token){
-    message.textContent="برای ثبت آگهی ابتدا وارد حساب شوید.";
-    openModal();
-    return;
-  }
+if(!token){
+m.textContent="برای ثبت آگهی ابتدا وارد حساب شوید.";
+openModal();
+return;
+}
 
-  if(file&&!file.type.startsWith("image/")){
-    message.textContent="فایل انتخاب‌شده عکس معتبر نیست.";
-    return;
-  }
+if(file&&!file.type.startsWith("image/")){
+m.textContent="فایل انتخاب‌شده عکس معتبر نیست.";
+return;
+}
 
-  if(file&&file.size>5*1024*1024){
-    message.textContent="حجم عکس باید کمتر از ۵ مگابایت باشد.";
-    return;
-  }
+if(file&&file.size>5*1024*1024){
+m.textContent="حجم عکس باید کمتر از ۵ مگابایت باشد.";
+return;
+}
 
-  button.disabled=true;
-  message.textContent="در حال ثبت آگهی...";
+b.disabled=true;
+m.textContent="در حال ثبت آگهی...";
 
-  try{
-    let imageUrl=null;
+try{
+let imageUrl=null;
 
-    if(file){
-      imageUrl=await new Promise((resolve,reject)=>{
-        const reader=new FileReader();
+if(file){
+imageUrl=await new Promise((ok,no)=>{
+const r=new FileReader();
+r.onload=()=>ok(r.result);
+r.onerror=()=>no(new Error("خواندن عکس ناموفق بود."));
+r.readAsDataURL(file);
+});
+}
 
-        reader.onload=()=>resolve(reader.result);
-        reader.onerror=()=>reject(new Error("خواندن عکس ناموفق بود."));
-
-        reader.readAsDataURL(file);
-      });
-    }
-
-    await apiRequest("/api/listings",{
-      method:"POST",
-      body:JSON.stringify({
-        title:document.getElementById("adTitle").value.trim(),
-        category:document.getElementById("adCategory").value,
-        price:document.getElementById("adPrice").value,
-        currency:document.getElementById("adCurrency").value,
-        country:document.getElementById("adCountry").value.trim(),
-        city:document.getElementById("adCity").value.trim(),
-        description:document.getElementById("adDescription").value.trim(),
-        image_url:imageUrl
-      })
-    });
-
-    message.textContent="آگهی با موفقیت ثبت شد.";
-    form.reset();
-
-    await loadListings();
-
-  }catch(error){
-    message.textContent=error.message||"ثبت آگهی ناموفق بود.";
-  }finally{
-    button.disabled=false;
-  }
+await apiRequest("/api/listings",{
+method:"POST",
+body:JSON.stringify({
+title:document.getElementById("adTitle").value.trim(),
+category:document.getElementById("adCategory").value,
+price:document.getElementById("adPrice").value,
+currency:document.getElementById("adCurrency").value,
+country:document.getElementById("adCountry").value.trim(),
+city:document.getElementById("adCity").value.trim(),
+description:document.getElementById("adDescription").value.trim(),
+image_url:imageUrl
+})
 });
 
-/* Start website */
+m.textContent="آگهی با موفقیت ثبت شد.";
+f.reset();
+await loadListings();
+
+}catch(err){
+m.textContent=err.message||"ثبت آگهی ناموفق بود.";
+}finally{
+b.disabled=false;
+}
+});
+
+function walletInfo(){
+document.getElementById("walletMessage").textContent="این عملیات هنوز فعال نیست. برای فعال‌سازی باید API مالی امن، ثبت تراکنش و تأیید پرداخت پیاده‌سازی شود.";
+}
+
+function saveSiteLanguage(){
+const v=document.getElementById("siteLanguage").value;
+localStorage.setItem("alzahra_language",v);
+document.getElementById("settingsMessage").textContent="انتخاب شما ذخیره شد؛ ترجمه کامل صفحات در مرحله بعد اضافه می‌شود.";
+}
+
+const savedLanguage=localStorage.getItem("alzahra_language");
+if(savedLanguage&&document.getElementById("siteLanguage")){
+document.getElementById("siteLanguage").value=savedLanguage;
+}
+
 updateUser();
 loadListings();
-
 </script>
 </body>
 </html>
