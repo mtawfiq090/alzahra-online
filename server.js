@@ -672,7 +672,121 @@ app.post("/api/listings", auth, async (req, res) => {
     return res.status(500).json({ error: "Could not save listing" });
   }
 });
+// WALLET: GET BALANCES AND HISTORY
+app.get("/api/wallet", auth, async (req, res) => {
+  try {
+    const userId = req.user.id;
 
+    const currencies = ["IRT", "AFN", "EUR", "USD"];
+
+    for (const currency of currencies) {
+      await pool.query(
+        `INSERT INTO wallet_accounts (user_id, currency)
+         VALUES ($1, $2)
+         ON CONFLICT (user_id, currency) DO NOTHING`,
+        [userId, currency]
+      );
+    }
+
+    const accounts = await pool.query(
+      `SELECT currency, balance, created_at, updated_at
+       FROM wallet_accounts
+       WHERE user_id = $1
+       ORDER BY currency`,
+      [userId]
+    );
+
+    const transactions = await pool.query(
+      `SELECT id, type, amount, currency, description, created_at
+       FROM wallet_transactions
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [userId]
+    );
+
+    const requests = await pool.query(
+      `SELECT id, type, amount, currency, details, status, created_at
+       FROM wallet_requests
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [userId]
+    );
+
+    return res.json({
+      accounts: accounts.rows,
+      transactions: transactions.rows,
+      requests: requests.rows
+    });
+
+  } catch (error) {
+    console.error("Wallet error:", error);
+    return res.status(500).json({
+      error: "Could not load wallet"
+    });
+  }
+});
+
+
+// WALLET: DEPOSIT AND WITHDRAWAL REQUESTS
+app.post("/api/wallet/requests", auth, async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const type = String(req.body.type || "");
+    const currency = String(req.body.currency || "");
+    const amount = Number(req.body.amount);
+    const details = String(req.body.details || "").trim();
+
+    if (!["deposit", "withdrawal"].includes(type)) {
+      return res.status(400).json({
+        error: "Invalid request type"
+      });
+    }
+
+    if (!["IRT", "AFN", "EUR", "USD"].includes(currency)) {
+      return res.status(400).json({
+        error: "Invalid currency"
+      });
+    }
+
+    if (
+      !Number.isFinite(amount) ||
+      amount <= 0 ||
+      !/^\d+(\.\d{1,2})?$/.test(String(req.body.amount))
+    ) {
+      return res.status(400).json({
+        error: "Invalid amount"
+      });
+    }
+
+    if (details.length > 500) {
+      return res.status(400).json({
+        error: "Details are too long"
+      });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO wallet_requests
+       (user_id, type, amount, currency, details)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, type, amount, currency, details, status, created_at`,
+      [userId, type, amount, currency, details || null]
+    );
+
+    return res.status(201).json({
+      message: "Wallet request submitted. Waiting for administrator approval.",
+      request: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Wallet request error:", error);
+    return res.status(500).json({
+      error: "Could not submit wallet request"
+    });
+  }
+});
 // START SERVER
 async function start() {
   if (!DATABASE_URL || !JWT_SECRET || !RESEND_API_KEY) {
