@@ -732,8 +732,11 @@ app.get("/api/wallet", auth, async (req, res) => {
 
 
 // WALLET: DEPOSIT AND WITHDRAWAL REQUESTS
-app.post("/api/wallet/requests", auth, async (req, res) => {
+app.post("/api/wallet/transfer", auth, async (req, res) => {
+  let client;
+
   try {
+    client = await pool.connect();
     const userId = req.user.id;
 
     const type = String(req.body.type || "");
@@ -782,11 +785,19 @@ app.post("/api/wallet/requests", auth, async (req, res) => {
       request: result.rows[0]
     });
 
-  } catch (error) {
-    console.error("Wallet request error:", error);
+    } catch (error) {
+    if (client) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+
+    console.error("Wallet transfer error:", error);
+
     return res.status(500).json({
-      error: "Could not submit wallet request"
+      error: "انتقال وجه انجام نشد."
     });
+
+  } finally {
+    if (client) client.release();
   }
 });
 // WALLET: TRANSFER BETWEEN USERS
