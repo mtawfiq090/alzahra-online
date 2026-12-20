@@ -36,7 +36,38 @@ const pool = new Pool({
   ssl: DATABASE_URL ? { rejectUnauthorized: false } : false
 });
 
-async function setupDatabase() {
+async function setupDatabase(CREATE TABLE IF NOT EXISTS wallet_accounts (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  currency TEXT NOT NULL CHECK (currency IN ('IRT','AFN','EUR','USD')),
+  balance NUMERIC(20,2) NOT NULL DEFAULT 0 CHECK (balance >= 0),
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, currency)
+);
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  related_user_id INTEGER REFERENCES users(id),
+  type TEXT NOT NULL,
+  amount NUMERIC(20,2) NOT NULL CHECK (amount > 0),
+  currency TEXT NOT NULL CHECK (currency IN ('IRT','AFN','EUR','USD')),
+  description TEXT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS wallet_requests (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  type TEXT NOT NULL CHECK (type IN ('deposit','withdrawal')),
+  amount NUMERIC(20,2) NOT NULL CHECK (amount > 0),
+  currency TEXT NOT NULL CHECK (currency IN ('IRT','AFN','EUR','USD')),
+  details TEXT,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending','approved','rejected')),
+  created_at TIMESTAMP DEFAULT NOW()
+);) {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
